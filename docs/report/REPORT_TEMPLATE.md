@@ -1,0 +1,117 @@
+# Idea Generator with Go / No-Go
+
+**CS4032 Software Construction and Development — Semester Project**<br>
+**Team:** [names and roll numbers]<br>
+**Date:** [submission date]
+
+> Replace every bracketed item with measured or team-confirmed information. Keep the main report to at most 10 pages; place required screenshots after the report body with one-line captions.
+
+## 1. Summary and scope
+
+This project is a student-facing idea discovery and validation system. It gathers public product and project signals, retrieves cited cards, asks a local rubric scorer to assess six dimensions, and uses a deterministic verdict engine for GO, PIVOT, NO-GO, or INSUFFICIENT EVIDENCE. Profiles affect feasibility and goal-specific weights. The repository contains an initial implementation of the service stack, local Compose setup, Kubernetes manifests, CI/CD configuration, ingestion and fine-tuning workflows, and this report scaffold.
+
+The current scoring model is configured for Ollama, with a hosted fallback routed through M5. The repository includes a QLoRA preparation path, but the labeled dataset, training run, model comparison, retrieval measurements, full Minikube run, UI screenshots, and team-reviewed report results are pending. Do not present those as completed until measured. See `docs/IMPLEMENTATION_STATUS.md` for the module-by-module record.
+
+## 2. Architecture and modules
+
+```mermaid
+flowchart LR
+  U[Student browser] --> G[M1 Gateway and UI]
+  G --> P[(M2 PostgreSQL profiles and runs)]
+  G --> O[M3 Orchestrator]
+  O --> K[M6 Knowledge base]
+  O --> S[M9/M10 Rubric scorer]
+  O --> V[M11 Deterministic verdict]
+  G --> A[M7 Analyst and M8 Ideation]
+  G --> C[M12 Critic]
+  O -. trace and budgets .-> T[M13 AgenticOps]
+  I[M4 Ingestion job] --> L[M5 Tool layer]
+  L --> X[Official public APIs]
+  I --> K
+  S --> L
+  L --> R[(M5 Redis cache)]
+```
+
+The browser calls only M1. M4 source collection and hosted scorer fallback use M5 for outbound API calls. M6 stores source-linked cards and provides optional hybrid Ollama embedding retrieval with FTS5 fallback and local reranking. M3 collects evidence, calls six rubric dimensions in parallel, and passes scores to M11. M11 computes the verdict from fixed configuration; model output never decides the verdict. M13 records run traces and enforces per-run step, token, page, and cost limits. The diagram describes intended routing; verify the NetworkPolicy on Minikube and update the figure if runtime measurements reveal differences.
+
+| Module | Responsibility | Container / Kubernetes object | Evidence |
+|---|---|---|---|
+| M1 | Authentication, profile, Discover, Generate, Validate with duplicate/risk clarifications and live trace/cost stream, history, challenge, what-if, compare, ops views, budget consent | `gateway` Deployment | [screenshots and local run pending] |
+| M2 | PostgreSQL profile/run storage, migration helper, Redis cache backend for public fetches, retrieval and versioned/profile-keyed verdicts | `postgres` and `redis` manifests; Compose services | [durability/cache measurements pending] |
+| M3 | Evidence retrieval, parallel scoring, deterministic verdict call, traces | `orchestrator` Deployment | [trace screenshot and replay evidence pending] |
+| M4 | HN/GitHub ingestion and optional Product Hunt connector | ingestion Job, daily CronJob, Compose profile | [credentials and 1,500-card run pending] |
+| M5 | Official API allow-list, pacing, cache, hosted model path | `tool-layer` Deployment | [NetworkPolicy and rate/cache measurements pending] |
+| M6 | Source cards, URL dedupe, optional Ollama embeddings, reciprocal-rank fusion, deterministic lexical reranking, source/date filters | `knowledge` Deployment with persistent volume | [embedding model, 20-query retrieval evaluation and measured quality pending] |
+| M7 | Niche clusters, six-month dated-card trend labels (25% change; 20-card saturation proxy), evidence-linked gaps | `analyst` Deployment | [measured niche coverage and trend review pending] |
+| M8 | One-round Ollama hypothesis and skeptic generation, M12 evidence filter, cited template fallback | `ideation` Deployment | [local-model run and debate/rejection evaluation pending] |
+| M9/M10 | Six rubric dimensions mapped to four specialist roles; Ollama scorer and fallback | `scorer` Deployment | [labeled data, fine-tuning, and model comparison pending] |
+| M11 | Gates, goal weights, thresholds, confidence, sensitivity, what-if | `verdict` Deployment and ConfigMap | [`services/verdict/tests/test_engine.py`; run evidence pending] |
+| M12 | Input rail and evidence-linked claim challenge | `critic` Deployment | [injection/claim screenshots and semantic evaluation pending] |
+| M13 | Trace store, replay, budgets, approval metrics, drift endpoint | `agentops` Deployment | [approval/decline screenshots and measured dashboard pending] |
+| M14 | Compose, Kubernetes manifests, GitHub Actions, Jenkins delivery | `docker-compose.yml`, `k8s/`, workflows, `Jenkinsfile` | [cluster, pipeline, rollout, rollback screenshots pending] |
+
+## 3. Verdict design and evaluation
+
+M11 reads `config/verdict.yaml` (`m11@v1`). It checks evidence coverage (at least three independent cards on two platforms), available build hours, legal/safety blocker, and duplicate status before considering the weighted score. A duplicate can pass when differentiation is at least 3. The configured GO threshold is 70, NO-GO threshold is 50, first-five-dimension floor is 1.5, and minimum confidence is 0.5. Preset weights are Startup `25/20/20/15/15/5`, Portfolio `15/15/15/25/10/20`, and Course Project `10/10/15/35/10/20`, ordered as demand, competition, differentiation, feasibility, risk, learning.
+
+The engine reports confidence, weakest dimension, sensitivity, and what-if candidates. Accepted challenge objections lower the relevant score by 0.5 each up to 1.0 and lower confidence. The six dimension rubrics live under `services/scorer/rubrics/`; inspect their current anchors and version tags before final submission. These initial thresholds and weights are design defaults, not empirically tuned values. Record the team's before/after labeled evaluation here after it is run.
+
+**Before tuning confusion matrix**
+
+| Human \ System | GO | PIVOT | NO-GO | INSUFFICIENT |
+|---|---:|---:|---:|---:|
+| GO | [ ] | [ ] | [ ] | [ ] |
+| PIVOT | [ ] | [ ] | [ ] | [ ] |
+| NO-GO | [ ] | [ ] | [ ] | [ ] |
+| INSUFFICIENT | [ ] | [ ] | [ ] | [ ] |
+
+**After tuning confusion matrix:** [repeat table]
+
+| Metric | Before | After |
+|---|---:|---:|
+| Agreement | [ ] | [ ] |
+| False GO on human NO-GO | [ ] | [ ] |
+
+**Worked example:** Pending a team-reviewed run with actual retrieved evidence. Use the same concrete run for gates, scores, evidence IDs, weighted total, confidence, sensitivity, and what-if so the example can be reproduced.
+
+## 4. Knowledge base and retrieval
+
+| Source | Collection method | Cards retained | Date range | Notes |
+|---|---|---:|---|---|
+| Hacker News | Official Firebase API | [ ] | [ ] | [ ] |
+| GitHub | Official REST API | [ ] | [ ] | [ ] |
+| Product Hunt | Official GraphQL API | [ ] | [ ] | [ ] |
+
+**Retrieval evaluation:** Twenty queries and a Recall@k/MRR runner are prepared in `eval/retrieval/`. Hand-judged relevant card IDs and measured results are pending. The evaluator refuses unlabeled queries. M6 can use Ollama embeddings with reciprocal-rank fusion and a deterministic lexical reranker, with an FTS5 fallback when no embedding model is configured. Compare both modes on the same reviewed queries before claiming a quality improvement.
+
+**Ethics:** [API terms, rate limits, public-only fields, retention and attribution.]
+
+## 5. Scoring model and fine-tuning
+
+[Base model and size, Ollama runtime/configuration, training set construction, train/test split by idea, hand-check process, LoRA/QLoRA settings, fallback behavior.]
+
+| Model | MAE | Within 1 point | Valid JSON | Real evidence IDs | Latency | Cost / score |
+|---|---:|---:|---:|---:|---:|---:|
+| Base | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Fine-tuned | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Hosted fallback | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+
+**A case where fine-tuning did not help:** [case and explanation.]
+
+## 6. AgenticOps
+
+M13 stores JSONL records by run ID and exposes trace and recorded-tool replay endpoints. It enforces configured per-run caps for tokens, pages, steps, and cost. Before Discover scoring starts, M1 shows the matched candidates and total worst-case hosted fallback cap when that cap exceeds the approval threshold; the user can approve or decline, and the 15-minute decision is recorded in M13. The current default is `$0.05` per candidate and `$0.025` approval threshold, matching the AgenticOps cost cap. The gateway exposes aggregate metrics and a two-window score drift endpoint; drift abstains when either window has too few samples. A run that reaches any cap stops; it does not resume mid-run. Capture approval/decline counts and the cost display after exercising both paths.
+
+## 7. Platform and delivery
+
+On 2026-12-01, the Docker Desktop Compose stack was built and started with 12 services. The gateway readiness endpoint returned `ready`; PostgreSQL, Redis, knowledge, and verdict reported healthy. Redis runs as its non-root UID because the image entrypoint could not switch users after all capabilities were dropped. The host Ollama service listed `llama3.2:3b` and `nomic-embed-text:latest`; a successful listing confirms availability, not model quality or latency. The project persists Compose data under the repository's ignored `data/` directory. Capture the service table and gateway UI in the screenshot appendix.
+
+Minikube deployment, the enforcing CNI and NetworkPolicy checks, Kubernetes resource measurements, GitHub Actions and Jenkins runs, rollout and rollback evidence, and protected-main configuration remain pending. Fill this section from the team's actual cluster and CI runs, including the resource request/limit rationale; do not infer those results from the manifests.
+
+## 8. Known limits and next steps
+
+Known limits in the current repository include FTS5 fallback when no embedding model is configured, heuristic niche analysis, a single M8 debate round, lexical claim/evidence checking, no completed labeled scoring set or fine-tuning run, no mid-run budget resume after a cap stops a workflow, and no recorded-window drift evidence. The Compose readiness check is complete; source coverage and volume, model quality, measured resource requests/limits, and Kubernetes behavior still need evidence. Next steps are to collect and snapshot public API data, complete labeled evaluation and training decisions, exercise Minikube and NetworkPolicy, capture required screenshots, fill measured results, and review/commit through the team's pull request workflow.
+
+## Screenshots and captions
+
+Capture and caption the required evidence using [the screenshot checklist](../screenshots/README.md). Insert the actual screenshots after the 10-page report body, as required by the assignment.
