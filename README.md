@@ -14,7 +14,7 @@ A student project decision-support system for discovering ideas and validating t
 - `services/scorer`: six versioned rubrics, four specialist roles (market insights, product strategy, delivery, risk), Ollama local scoring, evidence-ID validation, retry, and hosted fallback routed through M5.
 - `services/orchestrator`: evidence retrieval, parallel scoring, deterministic verdict call, and per-step trace writes.
 - `services/critic`: input-injection rail, local Ollama evidence-entailment review, a confidence threshold, and a visible lexical fallback when the model is unavailable.
-- `services/gateway`: browser UI/API, account and profile storage, Discover/Generate/Validate/history/compare/challenge/what-if workflows, targeted duplicate/risk clarification, and live M13 trace progress during Validate.
+- `services/gateway`: browser UI/API with route, service, repository, and database layers; account and profile storage, Discover/Generate/Validate/history/compare/challenge/what-if workflows, targeted duplicate/risk clarification, and live M13 trace progress during Validate.
 - Gateway persistence uses PostgreSQL in Compose and Kubernetes, with SQLite retained as a lightweight fallback when `DATABASE_URL` is unset.
 - M5 public-fetch, M6 retrieval and M11 verdict results use Redis caches with in-memory fallbacks; verdict keys include the full request, profile, rubric version, and current engine configuration. Increment `RUBRIC_SET_VERSION` when rubric files change so old verdicts cannot be reused.
 - `docker-compose.yml`: local development stack for these services. The authenticated gateway exposes `POST /generate` to retrieve cards, call M7 analysis, and return M8 hypotheses; generated ideas can then go through `POST /validate`.

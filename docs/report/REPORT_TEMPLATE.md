@@ -37,7 +37,7 @@ The browser calls only M1. M4 source collection and hosted scorer fallback use M
 | Module | Responsibility | Container / Kubernetes object | Evidence |
 |---|---|---|---|
 | M1 | Authentication, profile, Discover, Generate, Validate with duplicate/risk clarifications and live trace/cost stream, history, challenge, what-if, compare, ops views, budget consent | `gateway` Deployment | Route-level UI component check added; browser screenshots and local run pending |
-| M2 | PostgreSQL profile/run storage, migration helper, Redis cache backend for public fetches, retrieval and versioned/profile-keyed verdicts | `postgres` and `redis` manifests; Compose services | [durability/cache measurements pending] |
+| M2 | PostgreSQL profile/run storage, SQLite fallback, separate database/repository/service layers, migration helper, Redis cache backend for public fetches, retrieval and versioned/profile-keyed verdicts | `gateway/src/database.py`, `repositories.py`, `services.py`; `postgres` and `redis` manifests | [durability/cache measurements pending] |
 | M3 | Evidence retrieval, parallel scoring, deterministic verdict call, traces | `orchestrator` Deployment | [trace screenshot and replay evidence pending] |
 | M4 | HN/GitHub ingestion and optional Product Hunt connector | ingestion Job, daily CronJob, Compose profile | [credentials and 1,500-card run pending] |
 | M5 | Official API allow-list, pacing, cache, hosted model path | `tool-layer` Deployment | [NetworkPolicy and rate/cache measurements pending] |

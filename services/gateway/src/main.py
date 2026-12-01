@@ -7,23 +7,22 @@ import json
 import os
 import re
 import secrets
-import sqlite3
 import time
 from collections import defaultdict, deque
-from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
-from sqlalchemy import create_engine, text
-from sqlalchemy.exc import IntegrityError
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, StreamingResponse
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
+
+from src import database, repositories, services
+from src.models import Profile
 
 DB_PATH = os.getenv("GATEWAY_DB", "/data/gateway.sqlite3")
 DATABASE_URL = os.getenv("DATABASE_URL", "")
-pg_engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_size=5, max_overflow=5) if DATABASE_URL else None
+database.configure(DB_PATH, DATABASE_URL)
 AUTH_SECRET = os.getenv("AUTH_SECRET") or secrets.token_hex(32)
 ORCHESTRATOR_URL = os.getenv("ORCHESTRATOR_URL", "http://orchestrator:8000").rstrip("/")
 KNOWLEDGE_URL = os.getenv("KNOWLEDGE_URL", "http://knowledge:8000").rstrip("/")
@@ -39,84 +38,9 @@ _attempts: dict[str, deque[float]] = defaultdict(deque)
 app = FastAPI(title="M1 Idea Generator Gateway", version="1.0.0")
 
 
-@contextmanager
-def db_connection():
-    if pg_engine:
-        with pg_engine.connect() as connection:
-            yield PostgresCompatConnection(connection)
-        return
-    os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
-    db = sqlite3.connect(DB_PATH)
-    db.row_factory = sqlite3.Row
-    try:
-        yield db
-    finally:
-        db.close()
-
-
-class CompatRow:
-    """Allow the gateway's SQLite-style numeric and named row indexing with PostgreSQL."""
-    def __init__(self, row):
-        self._mapping = row._mapping
-        self._values = tuple(row)
-
-    def __getitem__(self, key):
-        return self._values[key] if isinstance(key, int) else self._mapping[key]
-
-
-class CompatResult:
-    def __init__(self, result):
-        self.result = result
-
-    def fetchone(self):
-        row = self.result.fetchone()
-        return CompatRow(row) if row is not None else None
-
-    def fetchall(self):
-        return [CompatRow(row) for row in self.result.fetchall()]
-
-    @property
-    def rowcount(self):
-        return self.result.rowcount
-
-
-class PostgresCompatConnection:
-    def __init__(self, connection):
-        self.connection = connection
-
-    def execute(self, sql, parameters=()):
-        binds = {}
-        def bind(_):
-            key = f"p{len(binds)}"
-            binds[key] = parameters[len(binds)]
-            return f":{key}"
-        statement = re.sub(r"\?", bind, sql)
-        return CompatResult(self.connection.execute(text(statement), binds))
-
-    def commit(self):
-        self.connection.commit()
-
-
 def initialize():
-    with db_connection() as db:
-        schema = """
-        CREATE TABLE IF NOT EXISTS users(email TEXT PRIMARY KEY, password_hash TEXT NOT NULL, profile_json TEXT, created_at TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, user_email TEXT NOT NULL, idea TEXT NOT NULL,
-          profile_json TEXT NOT NULL, result_json TEXT NOT NULL, version INTEGER NOT NULL, parent_id TEXT, created_at TEXT NOT NULL);
-        CREATE INDEX IF NOT EXISTS idx_runs_user_created ON runs(user_email, created_at DESC);
-        CREATE TABLE IF NOT EXISTS approval_requests(id TEXT PRIMARY KEY, user_email TEXT NOT NULL,
-          query TEXT NOT NULL, candidate_limit INTEGER NOT NULL, candidate_count INTEGER NOT NULL,
-          card_ids_json TEXT NOT NULL, max_cost_usd REAL NOT NULL, decision TEXT NOT NULL,
-          status TEXT NOT NULL, created_at TEXT NOT NULL);
-        CREATE INDEX IF NOT EXISTS idx_approvals_user_created ON approval_requests(user_email, created_at DESC);
-        """
-        if pg_engine:
-            for statement in schema.split(";"):
-                if statement.strip():
-                    db.execute(statement)
-        else:
-            db.executescript(schema)
-        db.commit()
+    database.configure(DB_PATH, DATABASE_URL)
+    database.initialize()
 
 
 @app.on_event("startup")
@@ -127,27 +51,6 @@ def startup():
 class Credentials(BaseModel):
     email: str = Field(pattern=r"^[^@\s]{1,100}@[^@\s]{1,190}\.[^@\s]{2,30}$", max_length=254)
     password: str = Field(min_length=12, max_length=128)
-
-
-class Profile(BaseModel):
-    skills: list[str] = Field(default_factory=list, max_length=30)
-    hours_per_week: float = Field(gt=0, le=168)
-    weeks_available: int = Field(ge=1, le=52)
-    team_size: int = Field(ge=1, le=10)
-    compute: str = Field(pattern=r"^(laptop|free_gpu|paid)$")
-    goal: str = Field(pattern=r"^(startup|portfolio|course_project)$")
-    interests: list[str] = Field(default_factory=list, max_length=30)
-
-    @field_validator("skills", "interests")
-    @classmethod
-    def bound_profile_terms(cls, values):
-        if any(len(value) > 80 for value in values):
-            raise ValueError("Profile terms must be 80 characters or fewer")
-        return [value.strip() for value in values if value.strip()]
-
-    @property
-    def available_hours(self):
-        return self.hours_per_week * self.weeks_available * self.team_size
 
 
 class ValidateBody(BaseModel):
@@ -183,15 +86,11 @@ class DiscoverDecision(BaseModel):
 
 
 def hash_password(password: str, salt: bytes | None = None) -> str:
-    salt = salt or secrets.token_bytes(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 310_000)
-    return f"{salt.hex()}:{digest.hex()}"
+    return services.hash_password(password, salt)
 
 
 def verify_password(password: str, encoded: str) -> bool:
-    salt_hex, expected = encoded.split(":", 1)
-    actual = hash_password(password, bytes.fromhex(salt_hex)).split(":", 1)[1]
-    return hmac.compare_digest(actual, expected)
+    return services.verify_password(password, encoded)
 
 
 def make_token(email: str) -> str:
@@ -230,32 +129,15 @@ def auth_rate_limit(request: Request):
 
 
 def get_profile(email: str) -> Profile:
-    with db_connection() as db:
-        row = db.execute("SELECT profile_json FROM users WHERE email=?", (email,)).fetchone()
-    if not row or not row["profile_json"]:
-        raise HTTPException(status_code=428, detail="Save a profile first")
-    return Profile.model_validate_json(row["profile_json"])
+    return services.get_profile(email)
 
 
 def owned_run(email: str, run_id: str):
-    with db_connection() as db:
-        row = db.execute("SELECT * FROM runs WHERE id=? AND user_email=?", (run_id, email)).fetchone()
-    if not row:
-        raise HTTPException(status_code=404, detail="Idea run not found")
-    return row, json.loads(row["result_json"])
+    return services.owned_run(email, run_id)
 
 
 def save_run(email: str, profile: Profile, result: dict, idea: str, parent_id: str | None = None):
-    with db_connection() as db:
-        if parent_id:
-            row = db.execute("SELECT MAX(version) FROM runs WHERE id=? OR parent_id=?", (parent_id, parent_id)).fetchone()
-            version = int(row[0] or 1) + 1
-        else:
-            version = 1
-        db.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?)", (result["run_id"], email, idea,
-                   profile.model_dump_json(), json.dumps(result), version, parent_id, datetime.now(timezone.utc).isoformat()))
-        db.commit()
-    return {**result, "version": version, "parent_id": parent_id}
+    return services.save_run(email, profile, result, idea, parent_id)
 
 
 async def workflow(idea: str, profile: Profile, estimated_hours: float, **kwargs):
@@ -371,8 +253,7 @@ def health():
 @app.get("/ready")
 async def ready():
     try:
-        with db_connection() as db:
-            db.execute("SELECT 1").fetchone()
+        repositories.ping()
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Gateway database is not ready") from exc
     async with httpx.AsyncClient(timeout=2) as client:
@@ -393,12 +274,7 @@ def index():
 def register(body: Credentials, request: Request):
     auth_rate_limit(request)
     email = body.email.lower()
-    with db_connection() as db:
-        try:
-            db.execute("INSERT INTO users VALUES (?,?,?,?)", (email, hash_password(body.password), None, datetime.now(timezone.utc).isoformat()))
-            db.commit()
-        except (sqlite3.IntegrityError, IntegrityError) as exc:
-            raise HTTPException(status_code=409, detail="Account already exists") from exc
+    services.register_user(email, body.password)
     return {"access_token": make_token(email), "token_type": "bearer"}
 
 
@@ -406,10 +282,7 @@ def register(body: Credentials, request: Request):
 def login(body: Credentials, request: Request):
     auth_rate_limit(request)
     email = body.email.lower()
-    with db_connection() as db:
-        row = db.execute("SELECT password_hash FROM users WHERE email=?", (email,)).fetchone()
-    if not row or not verify_password(body.password, row["password_hash"]):
-        raise HTTPException(status_code=401, detail="Email or password is incorrect")
+    services.authenticate_user(email, body.password)
     return {"access_token": make_token(email), "token_type": "bearer"}
 
 
@@ -420,10 +293,7 @@ def read_profile(email: str = Depends(current_user)):
 
 @app.put("/profile")
 def write_profile(profile: Profile, email: str = Depends(current_user)):
-    with db_connection() as db:
-        db.execute("UPDATE users SET profile_json=? WHERE email=?", (profile.model_dump_json(), email))
-        db.commit()
-    return {**profile.model_dump(), "available_hours": profile.available_hours}
+    return services.update_profile(email, profile)
 
 
 @app.post("/validate")
@@ -454,22 +324,14 @@ async def discover(q: str = Query(min_length=2, max_length=200), limit: int = Qu
     max_cost_usd = round(len(cards) * MAX_RUN_COST_USD, 6)
     if max_cost_usd > APPROVAL_COST_THRESHOLD_USD:
         approval_id = secrets.token_hex(16)
-        created_at = datetime.now(timezone.utc).isoformat()
         card_ids = [card["card_id"] for card in cards]
-        with db_connection() as db:
-            db.execute("""INSERT INTO approval_requests
-                (id,user_email,query,candidate_limit,candidate_count,card_ids_json,max_cost_usd,decision,status,created_at)
-                VALUES (?,?,?,?,?,?,?,?,?,?)""",
-                (approval_id, email, q, limit, len(cards), json.dumps(card_ids), max_cost_usd,
-                 "pending", "pending", created_at))
-            db.commit()
+        repositories.create_approval(approval_id, email, q, limit, len(cards), json.dumps(card_ids),
+                                      max_cost_usd, datetime.now(timezone.utc).isoformat())
         try:
             await record_budget_decision(approval_id, "requested", len(cards), max_cost_usd)
         except HTTPException:
-            with db_connection() as db:
-                db.execute("UPDATE approval_requests SET decision='failed',status='failed',query='',card_ids_json='[]' WHERE id=?",
-                           (approval_id,))
-                db.commit()
+            repositories.clear_approval(approval_id, status="failed")
+            repositories.set_approval_state(approval_id, "failed", "failed")
             raise
         return {"approval_required": True, "approval_id": approval_id,
                 "candidate_count": len(cards), "candidates": [
@@ -485,44 +347,30 @@ async def decide_discover_approval(approval_id: str, body: DiscoverDecision,
                                    email: str = Depends(current_user)):
     if not re.fullmatch(r"[a-f0-9]{32}", approval_id):
         raise HTTPException(status_code=404, detail="Approval request not found")
-    with db_connection() as db:
-        row = db.execute("SELECT * FROM approval_requests WHERE id=? AND user_email=?",
-                         (approval_id, email)).fetchone()
+    row = repositories.get_approval(email, approval_id)
     if not row:
         raise HTTPException(status_code=404, detail="Approval request not found")
     if row["status"] != "pending":
         raise HTTPException(status_code=409, detail="Approval request has already been handled")
     created_at = datetime.fromisoformat(row["created_at"])
     if (datetime.now(timezone.utc) - created_at).total_seconds() > APPROVAL_TTL_SECONDS:
-        with db_connection() as db:
-            db.execute("""UPDATE approval_requests SET decision='expired',status='expired',query='',card_ids_json='[]'
-                WHERE id=? AND status='pending'""",
-                       (approval_id,))
-            db.commit()
+        if repositories.set_approval_state(approval_id, "expired", "expired", pending_only=True) != 1:
+            raise HTTPException(status_code=409, detail="Approval request has already been handled")
+        repositories.clear_approval(approval_id)
         await record_budget_decision(approval_id, "expired", row["candidate_count"], row["max_cost_usd"])
         raise HTTPException(status_code=410, detail="Approval request expired; start Discover again")
 
     decision = "approved" if body.approved else "declined"
     status = "running" if body.approved else "declined"
-    with db_connection() as db:
-        changed = db.execute("""UPDATE approval_requests SET decision=?,status=?
-            WHERE id=? AND user_email=? AND status='pending'""",
-            (decision, status, approval_id, email))
-        if changed.rowcount != 1:
-            raise HTTPException(status_code=409, detail="Approval request has already been handled")
-        db.commit()
+    if repositories.set_approval_state(approval_id, decision, status, pending_only=True) != 1:
+        raise HTTPException(status_code=409, detail="Approval request has already been handled")
     try:
         await record_budget_decision(approval_id, decision, row["candidate_count"], row["max_cost_usd"])
     except HTTPException:
-        with db_connection() as db:
-            db.execute("UPDATE approval_requests SET status='failed',query='',card_ids_json='[]' WHERE id=?",
-                       (approval_id,))
-            db.commit()
+        repositories.clear_approval(approval_id, status="failed")
         raise
     if not body.approved:
-        with db_connection() as db:
-            db.execute("UPDATE approval_requests SET query='',card_ids_json='[]' WHERE id=?", (approval_id,))
-            db.commit()
+        repositories.clear_approval(approval_id)
         return {"approval_id": approval_id, "decision": "declined", "work_started": False}
 
     try:
@@ -537,22 +385,13 @@ async def decide_discover_approval(approval_id: str, body: DiscoverDecision,
             raise HTTPException(status_code=409, detail="Evidence changed; start Discover again")
         profile = get_profile(email)
         result = await assess_discovered_cards(email, profile, cards, row["query"])
-        with db_connection() as db:
-            db.execute("UPDATE approval_requests SET status='completed',query='',card_ids_json='[]' WHERE id=?",
-                       (approval_id,))
-            db.commit()
+        repositories.clear_approval(approval_id, status="completed")
         return {"approval_id": approval_id, "decision": "approved", **result}
     except HTTPException:
-        with db_connection() as db:
-            db.execute("UPDATE approval_requests SET status='failed',query='',card_ids_json='[]' WHERE id=?",
-                       (approval_id,))
-            db.commit()
+        repositories.clear_approval(approval_id, status="failed")
         raise
     except (httpx.HTTPError, KeyError, TypeError, json.JSONDecodeError) as exc:
-        with db_connection() as db:
-            db.execute("UPDATE approval_requests SET status='failed',query='',card_ids_json='[]' WHERE id=?",
-                       (approval_id,))
-            db.commit()
+        repositories.clear_approval(approval_id, status="failed")
         raise HTTPException(status_code=502, detail="Approved discovery could not complete") from exc
 
 
@@ -609,27 +448,12 @@ async def ops_drift(days: int = Query(7, ge=1, le=90), email: str = Depends(curr
 
 @app.get("/ideas")
 def list_ideas(email: str = Depends(current_user)):
-    with db_connection() as db:
-        rows = db.execute("SELECT id, idea, result_json, version, parent_id, created_at FROM runs WHERE user_email=? ORDER BY created_at DESC", (email,)).fetchall()
-    return [{"id": row["id"], "idea": row["idea"], "verdict": json.loads(row["result_json"])["verdict"],
-             "version": row["version"], "parent_id": row["parent_id"], "created_at": row["created_at"]} for row in rows]
+    return services.list_runs(email)
 
 
 @app.get("/ideas/{idea_id}/versions")
 def versions(idea_id: str, email: str = Depends(current_user)):
-    root, _ = owned_run(email, idea_id)
-    while root["parent_id"]:
-        root, _ = owned_run(email, root["parent_id"])
-    with db_connection() as db:
-        rows = db.execute("""WITH RECURSIVE chain(id, idea, result_json, version, parent_id, created_at) AS (
-            SELECT id, idea, result_json, version, parent_id, created_at FROM runs WHERE id=? AND user_email=?
-            UNION ALL
-            SELECT r.id, r.idea, r.result_json, r.version, r.parent_id, r.created_at
-            FROM runs r JOIN chain c ON r.parent_id=c.id WHERE r.user_email=?
-        ) SELECT id, idea, result_json, version, created_at FROM chain ORDER BY version""",
-                          (root["id"], email, email)).fetchall()
-    return [{"id": row["id"], "idea": row["idea"], "verdict": json.loads(row["result_json"])["verdict"],
-             "version": row["version"], "created_at": row["created_at"]} for row in rows]
+    return services.versions(email, idea_id)
 
 
 @app.get("/runs/{run_id}")
