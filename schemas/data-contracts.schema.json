@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://scd-project.local/schemas/data-contracts.schema.json",
+  "title": "Idea Generator shared data contracts",
+  "$defs": {
+    "ideaCard": {
+      "type": "object",
+      "required": ["id", "name", "summary", "niche_tags", "source", "url", "fetched_at"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "summary": {"type": "string"},
+        "problem": {"type": "string"},
+        "customer": {"type": "string"},
+        "niche_tags": {"type": "array", "items": {"type": "string"}},
+        "stage": {"type": "string"},
+        "funding_usd": {"type": ["number", "null"], "minimum": 0},
+        "source": {"type": "string"},
+        "url": {"type": "string", "format": "uri"},
+        "published_at": {"type": ["string", "null"], "format": "date"},
+        "fetched_at": {"type": "string", "format": "date"},
+        "text": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "studentProfile": {
+      "type": "object",
+      "required": ["skills", "hours_per_week", "weeks_available", "team_size", "compute", "goal", "interests"],
+      "properties": {
+        "user_id": {"type": "string"},
+        "skills": {"type": "array", "items": {"type": "string"}},
+        "hours_per_week": {"type": "number", "minimum": 0},
+        "weeks_available": {"type": "number", "exclusiveMinimum": 0},
+        "team_size": {"type": "integer", "minimum": 1},
+        "compute": {"enum": ["laptop", "free_gpu", "paid"]},
+        "goal": {"enum": ["startup", "portfolio", "course_project"]},
+        "interests": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    },
+    "evidenceItem": {
+      "type": "object",
+      "required": ["evidence_id", "card_id", "quote", "source", "url", "retrieved_at"],
+      "properties": {
+        "evidence_id": {"type": "string", "pattern": "^.+#c[0-9]+$"},
+        "card_id": {"type": "string"},
+        "quote": {"type": "string"},
+        "source": {"type": "string"},
+        "url": {"type": "string", "format": "uri"},
+        "retrieved_at": {"type": "string", "format": "date"}
+      },
+      "additionalProperties": false
+    },
+    "dimensionScore": {
+      "type": "object",
+      "required": ["score", "confidence", "evidence_ids"],
+      "properties": {
+        "dimension": {"enum": ["demand_pain", "competition", "differentiation", "feasibility", "risk", "learning"]},
+        "score": {"type": "number", "minimum": 0, "maximum": 5},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "evidence_ids": {"type": "array", "items": {"type": "string", "pattern": "^.+#c[0-9]+$"}},
+        "features": {"type": "object"},
+        "reason": {"type": "string"},
+        "rubric_version": {"type": "string"},
+        "model": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "verdict": {
+      "type": "object",
+      "required": ["verdict", "stability", "score", "confidence", "gates", "weights", "thresholds", "scores", "versions"],
+      "properties": {
+        "idea_id": {"type": "string"},
+        "version": {"type": "integer", "minimum": 1},
+        "run_id": {"type": "string"},
+        "verdict": {"enum": ["GO", "PIVOT", "NO-GO", "INSUFFICIENT_EVIDENCE"]},
+        "stability": {"enum": ["STABLE", "BORDERLINE"]},
+        "score": {"type": "number", "minimum": 0, "maximum": 100},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "gates": {"type": "object"},
+        "weights": {"type": "object"},
+        "thresholds": {"type": "object"},
+        "scores": {"type": "object", "propertyNames": {"enum": ["demand_pain", "competition", "differentiation", "feasibility", "risk", "learning"]}, "additionalProperties": {"$ref": "#/$defs/dimensionScore"}},
+        "weakest_dimension": {"type": ["string", "null"]},
+        "what_would_make_go": {"type": "array", "items": {"type": "object"}},
+        "sensitivity": {"type": "object"},
+        "versions": {"type": "object"}
+      },
+      "additionalProperties": true
+    },
+    "traceRecord": {
+      "type": "object",
+      "required": ["run_id", "step_id", "agent", "kind", "ts"],
+      "properties": {
+        "run_id": {"type": "string"},
+        "step_id": {"type": "integer", "minimum": 0},
+        "parent_step": {"type": ["integer", "null"], "minimum": 0},
+        "agent": {"type": "string"},
+        "kind": {"enum": ["tool_call", "llm_call", "decision", "event"]},
+        "tool": {"type": ["string", "null"]},
+        "dimension": {"type": ["string", "null"], "enum": ["demand_pain", "competition", "differentiation", "feasibility", "risk", "learning", null]},
+        "score": {"type": ["number", "null"], "minimum": 0, "maximum": 5},
+        "confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "fallback_used": {"type": "boolean"},
+        "pages_fetched": {"type": "integer", "minimum": 0},
+        "input": {},
+        "output": {},
+        "tokens_in": {"type": "integer", "minimum": 0},
+        "tokens_out": {"type": "integer", "minimum": 0},
+        "cost_usd": {"type": "number", "minimum": 0},
+        "latency_ms": {"type": "number", "minimum": 0},
+        "retries": {"type": "integer", "minimum": 0},
+        "model": {"type": ["string", "null"]},
+        "cache_hit": {"type": "boolean"},
+        "error": {"type": ["string", "null"]},
+        "ts": {"type": "string", "format": "date-time"}
+      },
+      "additionalProperties": true
+    }
+  }
+}

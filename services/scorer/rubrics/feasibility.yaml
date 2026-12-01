@@ -1,0 +1,12 @@
+dimension: feasibility
+version: 3
+scale: 0-5
+meaning: Higher means the scoped build fits this student's hours, skills and compute with margin.
+features: [estimated_hours, available_hours, skill_match, compute_match]
+anchors:
+  0: {description: Cannot be built with available skills or compute, example: Requires unavailable paid infrastructure and specialist hardware.}
+  1: {description: Far beyond available time or skills, example: Estimate is over twice the available hours.}
+  2: {description: Major scope cuts or new skills are required, example: Estimate consumes almost all hours and assumes unfamiliar systems.}
+  3: {description: A minimal version fits with careful scope, example: Estimate uses most available hours and one new skill.}
+  4: {description: Fits available hours and skills with some margin, example: Estimate uses about three quarters of the student's available time.}
+  5: {description: Fits comfortably with strong skills and compute margin, example: A scoped prototype uses less than half the available hours.}

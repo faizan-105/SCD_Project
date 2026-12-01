@@ -1,0 +1,12 @@
+dimension: demand_pain
+version: 3
+scale: 0-5
+meaning: Higher means stronger recurring customer pain supported by independent evidence.
+features: [n_sources, n_platforms, complaint_count, trend_growth]
+anchors:
+  0: {description: No evidence of the problem, example: Evidence contains no complaint or need.}
+  1: {description: One weak or old mention, example: One undated comment asks for a feature.}
+  2: {description: A few mentions but weak recurrence, example: Two independent posts mention the issue once.}
+  3: {description: Several sources show the same recurring problem, example: Three sources describe repeated workarounds.}
+  4: {description: Many independent sources show frequent pain, example: Four sources across two platforms describe costly recurring work.}
+  5: {description: Five or more sources on two platforms show recurring pain and recent growth, example: Five independent recent reports describe the same repeated loss.}

@@ -1,0 +1,12 @@
+dimension: differentiation
+version: 3
+scale: 0-5
+meaning: Higher means a clear, evidence-backed gap for a defined user group.
+features: [unmet_need_count, feature_gap_strength, user_specificity]
+anchors:
+  0: {description: Same core features and users as an existing product, example: A renamed clone with no feature gap.}
+  1: {description: Difference is cosmetic or unsupported, example: A new color theme is the only stated change.}
+  2: {description: Small gap with weak evidence, example: One source requests a minor feature.}
+  3: {description: Specific unmet need distinguishes the idea, example: Several users identify one feature absent in competitors.}
+  4: {description: Strong gap for a clearly defined underserved group, example: Multiple sources show competitors exclude a specific workflow.}
+  5: {description: Large recurring gap validated against direct competitors, example: Independent evidence shows a core job no direct competitor supports.}

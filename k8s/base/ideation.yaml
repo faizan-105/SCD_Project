@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ideation
+  namespace: idea-validator
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: ideation}
+  template:
+    metadata:
+      labels: {app: ideation}
+    spec:
+      containers:
+        - name: ideation
+          image: idea-ideation:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8000}]
+          env:
+            - {name: KNOWLEDGE_URL, value: http://knowledge:8000}
+            - {name: CRITIC_URL, value: http://critic:8000}
+            - name: OLLAMA_BASE_URL
+              valueFrom:
+                configMapKeyRef: {name: scorer-config, key: ollama-base-url}
+            - name: OLLAMA_MODEL
+              valueFrom:
+                configMapKeyRef: {name: scorer-config, key: ollama-model}
+          readinessProbe: {httpGet: {path: /ready, port: 8000}}
+          livenessProbe: {httpGet: {path: /health, port: 8000}}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, runAsNonRoot: true, runAsUser: 10001, capabilities: {drop: [ALL]}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ideation
+  namespace: idea-validator
+spec:
+  selector: {app: ideation}
+  ports: [{port: 8000, targetPort: 8000}]

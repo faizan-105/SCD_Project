@@ -1,0 +1,11 @@
+### Merge the trained adapter with the same base model and template
+model_name_or_path: Qwen/Qwen2.5-1.5B-Instruct
+adapter_name_or_path: jobs/finetuning/output/qwen2.5-1.5b-lora
+template: qwen
+trust_remote_code: true
+
+### Export a merged Hugging Face model; convert/quantize to GGUF with llama.cpp before Ollama import
+export_dir: jobs/finetuning/output/qwen2.5-1.5b-merged
+export_size: 2
+export_device: cpu
+export_legacy_format: false

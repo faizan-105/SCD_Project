@@ -1,0 +1,12 @@
+dimension: learning
+version: 3
+scale: 0-5
+meaning: Higher means the project teaches the student's target skills and creates visible portfolio value.
+features: [target_skill_match, demonstrable_output, technical_depth]
+anchors:
+  0: {description: No connection to learning goals and no demonstrable output, example: A copied artifact the student cannot explain.}
+  1: {description: Minimal learning or portfolio value, example: A small change with no usable demo.}
+  2: {description: Some relevant skills but limited evidence of work, example: One requested skill appears in a small component.}
+  3: {description: Teaches a target skill and yields a working demo, example: A deployed prototype demonstrates one relevant skill.}
+  4: {description: Strong skill alignment and reviewable engineering, example: A tested end-to-end system demonstrates several target skills.}
+  5: {description: Excellent skill fit and distinctive portfolio evidence, example: A polished, measured project with reproducible artifacts and clear authorship.}

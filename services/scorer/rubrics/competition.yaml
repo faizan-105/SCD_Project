@@ -1,0 +1,12 @@
+dimension: competition
+version: 3
+scale: 0-5
+meaning: Higher means fewer or weaker direct competitors and more room for this student.
+features: [direct_competitor_count, competitor_strength, niche_saturation]
+anchors:
+  0: {description: Many strong direct competitors dominate the exact user need, example: The niche is saturated by established products.}
+  1: {description: Several strong direct competitors, example: Multiple widely adopted products already serve the same users.}
+  2: {description: Strong competitors cover most of the need, example: Two leaders have nearly identical features.}
+  3: {description: Some competitors but a plausible entry segment remains, example: Three products exist but serve adjacent users.}
+  4: {description: Few weak or indirect competitors, example: One small competitor has limited coverage.}
+  5: {description: No credible direct competitor found in adequate evidence, example: Search across multiple sources finds only unrelated tools.}

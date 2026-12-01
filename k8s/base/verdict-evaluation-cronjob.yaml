@@ -1,0 +1,40 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: m11-verdict-evaluation
+  namespace: idea-validator
+spec:
+  schedule: "0 3 * * *"
+  timeZone: Asia/Karachi
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+          containers:
+            - name: evaluate
+              image: idea-verdict-eval:dev
+              imagePullPolicy: IfNotPresent
+              args: ["--cases", "/data/cases.jsonl", "--url", "http://verdict:8000", "--minimum", "20", "--baseline-report", "/data/baseline.json"]
+              volumeMounts:
+                - {name: cases, mountPath: /data, readOnly: true}
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {cpu: 300m, memory: 256Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+          volumes:
+            - name: cases
+              configMap:
+                name: m11-evaluation-cases
+                items:
+                  - {key: cases.jsonl, path: cases.jsonl}

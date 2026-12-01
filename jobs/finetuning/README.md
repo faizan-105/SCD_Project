@@ -1,0 +1,64 @@
+# M10 scorer fine-tuning preparation
+
+The preparation step validates labels and reserves at least 60 `hand_checked=true` rows exclusively for evaluation. It isolates the split by normalized idea and balances the hand-checked set across all six dimensions where the data permits. It exports the disjoint rows as chat-format JSONL for a LoRA/QLoRA run and writes a row-count summary. The script does not invent examples or silently lower the assignment minimum.
+
+## CSV fields
+
+`idea`, `dimension`, `evidence_json`, `score`, `confidence`, `evidence_ids_json`, `reason`, `hand_checked`
+
+`evidence_json` and `evidence_ids_json` are JSON arrays. Evidence objects must contain `evidence_id`, `card_id`, `quote`, `source`, and `url`; every target ID must exist in the supplied objects. `profile_json` is optional and defaults to `{}`. Example dimensions are the six rubric keys in `services/scorer/rubrics/`. Scores must be 0–5 and confidence 0–1. Hand-check examples should have labels reviewed by a team member against the cited public evidence.
+
+## Prepare and train
+
+```powershell
+python -m pip install -r jobs/finetuning/requirements.txt
+python jobs/finetuning/prepare_dataset.py path\to\curated_examples.csv
+```
+
+This creates `jobs/finetuning/data/idea_train.jsonl`, `idea_eval.jsonl`, `dataset_summary.json`, and LLaMA Factory's `dataset_info.json`. The examples include the same system rubric and user prompt structure used by M10. The default requires 300 total labeled rows, at least 240 training rows, and at least 60 reviewed evaluation rows; repeated rows for a held-out idea are never put in training. The pinned recipe uses Qwen2.5-1.5B-Instruct and 4-bit LoRA/QLoRA. Run it in a supported LLaMA Factory v0.9.5 environment from the repository root:
+
+```powershell
+llamafactory-cli train jobs/finetuning/qwen2_5_1_5b_lora.yaml
+llamafactory-cli export jobs/finetuning/qwen2_5_1_5b_merge.yaml
+```
+
+Training requires a supported CUDA environment for this QLoRA configuration. LLaMA Factory's data guide documents registering custom ShareGPT data in `dataset_info.json`, and its examples document QLoRA and adapter export: [dataset format](https://github.com/hiyouga/LlamaFactory/blob/main/data/README.md), [QLoRA examples](https://github.com/hiyouga/LlamaFactory/blob/main/examples/README.md), [v0.9.5 release](https://github.com/hiyouga/LlamaFactory/releases/tag/v0.9.5). Keep the held-out ideas out of training and record trainer, seed, hyperparameters, hardware, time, and evaluation metrics in the report.
+
+Convert the merged model to GGUF with llama.cpp (`convert_hf_to_gguf.py` then `llama-quantize` using `Q4_K_M`). These examples assume a sibling `llama.cpp` directory at the repository root; build its Windows tools first or run the conversion in WSL. Place the quantized output at `jobs/finetuning/output/qwen2.5-1.5b-finetuned-q4_k_m.gguf`, then import it into the already installed Ollama:
+
+```powershell
+python llama.cpp/convert_hf_to_gguf.py jobs/finetuning/output/qwen2.5-1.5b-merged --outfile jobs/finetuning/output/qwen2.5-1.5b-finetuned-f16.gguf --outtype f16
+llama.cpp/build/bin/llama-quantize.exe jobs/finetuning/output/qwen2.5-1.5b-finetuned-f16.gguf jobs/finetuning/output/qwen2.5-1.5b-finetuned-q4_k_m.gguf Q4_K_M
+Set-Location jobs/finetuning
+ollama create idea-scorer-ft -f Modelfile
+```
+
+Set `OLLAMA_MODEL=idea-scorer-ft` in `.env` for Compose or `ollama-model` in the Minikube scorer ConfigMap. Ollama documents loading GGUF with a Modelfile and `ollama create`: [GGUF import](https://ollama.com/blog/improved-performance-and-model-support-with-gguf).
+
+Training and model conversion are intentionally not run in CI: they require the team’s reviewed labels, a selected model, and local compute. The app continues to support the installed Ollama model and hosted fallback until a fine-tuned model is available.
+
+## Compare model outputs
+
+Save one JSONL prediction per evaluation row, preserving row order:
+
+```json
+{"raw":"{\"score\":4,\"confidence\":0.8,\"evidence_ids\":[\"card-1#c0\"],\"reason\":\"...\"}","latency_ms":420,"cost_usd":0}
+```
+
+Run the same held-out examples through the base, fine-tuned, and hosted fallback models, then calculate comparable metrics:
+
+```powershell
+python jobs/finetuning/evaluate_model.py jobs/finetuning/data/idea_eval.jsonl predictions\base.jsonl --label base --output results\base.json
+python jobs/finetuning/evaluate_model.py jobs/finetuning/data/idea_eval.jsonl predictions\fine_tuned.jsonl --label fine_tuned --output results\fine_tuned.json
+python jobs/finetuning/evaluate_model.py jobs/finetuning/data/idea_eval.jsonl predictions\hosted.jsonl --label hosted_fallback --output results\hosted.json
+```
+
+Generate predictions from the same rows before scoring them. Local models call Ollama directly; hosted calls go through M5 on the loopback-only `localhost:8001` port, so credentials remain in the tool layer. The hosted model name must match `HOSTED_MODEL` in `.env`; supply the model's current input/output USD-per-million rates to avoid recording a zero cost:
+
+```powershell
+python jobs/finetuning/run_predictions.py jobs/finetuning/data/idea_eval.jsonl jobs/finetuning/predictions/base.jsonl --provider ollama --model YOUR_BASE_OLLAMA_TAG
+python jobs/finetuning/run_predictions.py jobs/finetuning/data/idea_eval.jsonl jobs/finetuning/predictions/fine_tuned.jsonl --provider ollama --model idea-scorer-ft
+python jobs/finetuning/run_predictions.py jobs/finetuning/data/idea_eval.jsonl jobs/finetuning/predictions/hosted.jsonl --provider hosted --model YOUR_CONFIGURED_HOSTED_MODEL --input-rate YOUR_CURRENT_INPUT_RATE --output-rate YOUR_CURRENT_OUTPUT_RATE
+```
+
+Update the hosted command to use the same model and current rates configured in `.env`. Then evaluate each saved prediction file using the commands above. The report includes MAE, within-one-point rate, score coverage, valid JSON and score-schema rates, supplied-evidence-ID precision, latency, cost, and dimension-level MAE. Keep prediction files and result summaries as project evidence; do not commit source credentials.

@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: idea-validator
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: gateway}
+  template:
+    metadata:
+      labels: {app: gateway}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10009}
+      containers:
+        - name: gateway
+          image: idea-gateway:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8000}
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: database-credentials, key: database-url}
+            - {name: ORCHESTRATOR_URL, value: http://orchestrator:8000}
+            - {name: KNOWLEDGE_URL, value: http://knowledge:8000}
+            - {name: CRITIC_URL, value: http://critic:8000}
+            - {name: AGENTOPS_URL, value: http://agentops:8000}
+            - {name: MAX_RUN_COST_USD, value: "0.05"}
+            - {name: APPROVAL_COST_THRESHOLD_USD, value: "0.025"}
+            - name: AUTH_SECRET
+              valueFrom:
+                secretKeyRef: {name: app-secrets, key: auth-secret, optional: true}
+          readinessProbe:
+            httpGet: {path: /ready, port: http}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: idea-validator
+spec:
+  type: NodePort
+  selector: {app: gateway}
+  ports:
+    - {name: http, port: 8000, targetPort: http, nodePort: 30080}

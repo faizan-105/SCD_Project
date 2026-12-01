@@ -1,0 +1,27 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: public-ingestion
+  namespace: idea-validator
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 1800
+  template:
+    metadata:
+      labels: {app: ingestion}
+    spec:
+      restartPolicy: OnFailure
+      securityContext: {runAsNonRoot: true, runAsUser: 10005}
+      containers:
+        - name: ingestion
+          image: idea-ingestion:dev
+          imagePullPolicy: IfNotPresent
+          args: ["--max-items", "500", "--github-query", "education"]
+          env:
+            - {name: TOOL_LAYER_URL, value: http://tool-layer:8000}
+            - {name: KNOWLEDGE_URL, value: http://knowledge:8000}
+            - {name: PRODUCT_HUNT_ENABLED, value: "false"}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}

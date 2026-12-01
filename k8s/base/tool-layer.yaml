@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tool-layer
+  namespace: idea-validator
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: tool-layer}
+  template:
+    metadata:
+      labels: {app: tool-layer}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10002}
+      containers:
+        - name: tool-layer
+          image: idea-tool-layer:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8000}
+          env:
+            - {name: MIN_DOMAIN_INTERVAL_SECONDS, value: "1"}
+            - {name: REDIS_URL, value: redis://redis:6379/0}
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef: {name: source-api-credentials, key: github-token, optional: true}
+            - name: PRODUCT_HUNT_TOKEN
+              valueFrom:
+                secretKeyRef: {name: source-api-credentials, key: product-hunt-token, optional: true}
+            - name: HOSTED_MODEL_API_KEY
+              valueFrom:
+                secretKeyRef: {name: source-api-credentials, key: hosted-model-api-key, optional: true}
+            - {name: HOSTED_MODEL, value: gpt-4o-mini}
+          readinessProbe:
+            httpGet: {path: /ready, port: http}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tool-layer
+  namespace: idea-validator
+spec:
+  selector: {app: tool-layer}
+  ports:
+    - {name: http, port: 8000, targetPort: http}

@@ -1,0 +1,228 @@
+name: idea-generator
+services:
+  redis:
+    image: redis:7.4-alpine
+    user: "999:999"
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+  postgres:
+    image: postgres:16
+    ports: ["127.0.0.1:5432:5432"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-idea}
+      POSTGRES_USER: ${POSTGRES_USER:-idea}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-idea}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+  verdict:
+    build:
+      context: .
+      dockerfile: services/verdict/Dockerfile
+    image: idea-verdict:dev
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis: {condition: service_healthy}
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready')"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+  tool-layer:
+    build: ./services/tool_layer
+    image: idea-tool-layer:dev
+    ports: ["127.0.0.1:8001:8000"]
+    environment:
+      MIN_DOMAIN_INTERVAL_SECONDS: "1"
+      REDIS_URL: redis://redis:6379/0
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      PRODUCT_HUNT_TOKEN: ${PRODUCT_HUNT_TOKEN:-}
+      HOSTED_MODEL_API_KEY: ${HOSTED_MODEL_API_KEY:-}
+      HOSTED_MODEL: ${HOSTED_MODEL:-gpt-4o-mini}
+    restart: unless-stopped
+    depends_on:
+      redis: {condition: service_healthy}
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+  knowledge:
+    build: ./services/knowledge
+    image: idea-knowledge:dev
+    environment:
+      KB_DB: /data/knowledge.sqlite3
+      EMBEDDING_URL: ${EMBEDDING_URL:-http://host.docker.internal:11434/api/embed}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text:latest}
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./data/knowledge:/data
+    depends_on:
+      redis: {condition: service_healthy}
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  retrieval-eval:
+    profiles: [evaluation]
+    build: ./services/knowledge
+    image: idea-knowledge:dev
+    entrypoint: ["python", "/eval/evaluate.py"]
+    environment:
+      KNOWLEDGE_URL: http://knowledge:8000
+    volumes:
+      - ./eval/retrieval:/eval:ro
+    depends_on:
+      knowledge: {condition: service_healthy}
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+  verdict-eval:
+    profiles: [evaluation]
+    build:
+      context: .
+      dockerfile: jobs/verdict-evaluation/Dockerfile
+    image: idea-verdict-eval:dev
+    command: ["--cases", "/eval/cases.jsonl", "--url", "http://verdict:8000"]
+    volumes:
+      - ./eval/verdict:/eval
+    depends_on:
+      - verdict
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+  analyst:
+    build: ./services/analyst
+    image: idea-analyst:dev
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+  ideation:
+    build: ./services/ideation
+    image: idea-ideation:dev
+    environment:
+      KNOWLEDGE_URL: http://knowledge:8000
+      CRITIC_URL: http://critic:8000
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+    depends_on: [knowledge, critic]
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+  ingestion:
+    profiles: [ingest]
+    build: ./jobs/ingestion
+    image: idea-ingestion:dev
+    command: ["python", "ingest_public.py", "--max-items", "500"]
+    environment:
+      TOOL_LAYER_URL: http://tool-layer:8000
+      KNOWLEDGE_URL: http://knowledge:8000
+      GITHUB_SEARCH_QUERY: ${GITHUB_SEARCH_QUERY:-education}
+      PRODUCT_HUNT_ENABLED: ${PRODUCT_HUNT_ENABLED:-false}
+    depends_on: [tool-layer, knowledge]
+    restart: "no"
+  agentops:
+    build: ./services/agentops
+    image: idea-agentops:dev
+    environment:
+      TRACE_DIR: /data/traces
+      MAX_RUN_COST_USD: ${MAX_RUN_COST_USD:-0.05}
+      MAX_RUN_STEPS: ${MAX_RUN_STEPS:-100}
+      MAX_RUN_TOKENS: ${MAX_RUN_TOKENS:-20000}
+      MAX_RUN_PAGES: ${MAX_RUN_PAGES:-50}
+    volumes:
+      - ./data/traces:/data/traces
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+  scorer:
+    build: ./services/scorer
+    image: idea-scorer:dev
+    environment:
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      HOSTED_MODEL: ${HOSTED_MODEL:-gpt-4o-mini}
+      HOSTED_INPUT_USD_PER_MILLION: ${HOSTED_INPUT_USD_PER_MILLION:-0.15}
+      HOSTED_OUTPUT_USD_PER_MILLION: ${HOSTED_OUTPUT_USD_PER_MILLION:-0.60}
+      TOOL_LAYER_URL: http://tool-layer:8000
+    depends_on:
+      - tool-layer
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+  critic:
+    build: ./services/critic
+    image: idea-critic:dev
+    environment:
+      KNOWLEDGE_URL: http://knowledge:8000
+    depends_on:
+      - knowledge
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+  orchestrator:
+    build: ./services/orchestrator
+    image: idea-orchestrator:dev
+    environment:
+      KNOWLEDGE_URL: http://knowledge:8000
+      SCORER_URL: http://scorer:8000
+      VERDICT_URL: http://verdict:8000
+      RUBRIC_SET_VERSION: ${RUBRIC_SET_VERSION:-rubrics-v3}
+      AGENTOPS_URL: http://agentops:8000
+    depends_on:
+      - knowledge
+      - scorer
+      - verdict
+      - agentops
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+  gateway:
+    build: ./services/gateway
+    image: idea-gateway:dev
+    ports: ["8000:8000"]
+    environment:
+      GATEWAY_DB: /data/gateway.sqlite3
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://idea:idea@postgres:5432/idea}
+      ORCHESTRATOR_URL: http://orchestrator:8000
+      KNOWLEDGE_URL: http://knowledge:8000
+      ANALYST_URL: http://analyst:8000
+      IDEATION_URL: http://ideation:8000
+      CRITIC_URL: http://critic:8000
+      AGENTOPS_URL: http://agentops:8000
+      MAX_RUN_COST_USD: ${MAX_RUN_COST_USD:-0.05}
+      APPROVAL_COST_THRESHOLD_USD: ${APPROVAL_COST_THRESHOLD_USD:-0.025}
+      AUTH_SECRET: ${AUTH_SECRET:-}
+    volumes:
+      - ./data/gateway:/data
+    depends_on:
+      orchestrator: {condition: service_started}
+      critic: {condition: service_started}
+      analyst: {condition: service_started}
+      ideation: {condition: service_started}
+      postgres: {condition: service_healthy}
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]

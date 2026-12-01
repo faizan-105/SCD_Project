@@ -1,0 +1,81 @@
+name: pr-checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/verdict/requirements.txt
+      - run: pip install -r services/verdict/requirements.txt -r services/tool_layer/requirements.txt -r services/knowledge/requirements.txt -r services/analyst/requirements.txt -r services/ideation/requirements.txt -r services/agentops/requirements.txt -r services/scorer/requirements.txt -r services/critic/requirements.txt -r services/orchestrator/requirements.txt -r services/gateway/requirements.txt -r jobs/ingestion/requirements.txt pytest==8.3.5
+      - name: Test verdict engine
+        working-directory: services/verdict
+        run: python -m pytest tests -q
+      - name: Test tool layer
+        working-directory: services/tool_layer
+        run: python -m pytest tests -q
+      - name: Test knowledge base
+        working-directory: services/knowledge
+        run: python -m pytest tests -q
+      - name: Test AgenticOps trace store
+        working-directory: services/agentops
+        run: python -m pytest tests -q
+      - name: Test ingestion transforms
+        working-directory: jobs/ingestion
+        run: python -m pytest tests -q
+      - name: Test scoring schemas and rubrics
+        working-directory: services/scorer
+        run: python -m pytest tests -q
+      - name: Test critic guardrails
+        working-directory: services/critic
+        run: python -m pytest tests -q
+      - name: Test gateway auth and profile
+        working-directory: services/gateway
+        run: python -m pytest tests -q
+      - run: python -m compileall -q services jobs
+      - run: git diff --check
+      - name: Validate Kubernetes YAML
+        run: python -c "import yaml; from pathlib import Path; [list(yaml.safe_load_all(p.read_text())) for p in Path('k8s').rglob('*.yaml')]"
+  docker:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {context: services/verdict, image: idea-verdict}
+          - {context: services/tool_layer, image: idea-tool-layer}
+          - {context: services/knowledge, image: idea-knowledge}
+          - {context: services/analyst, image: idea-analyst}
+          - {context: services/ideation, image: idea-ideation}
+          - {context: services/agentops, image: idea-agentops}
+          - {context: services/scorer, image: idea-scorer}
+          - {context: services/critic, image: idea-critic}
+          - {context: services/orchestrator, image: idea-orchestrator}
+          - {context: services/gateway, image: idea-gateway}
+          - {context: jobs/ingestion, image: idea-ingestion}
+          - {context: jobs/verdict-evaluation, image: idea-verdict-eval}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: |
+          if [ "${{ matrix.image }}" = "idea-verdict" ]; then
+            docker build -t ${{ matrix.image }}:${{ github.sha }} -f services/verdict/Dockerfile .
+          elif [ "${{ matrix.image }}" = "idea-verdict-eval" ]; then
+            docker build -t ${{ matrix.image }}:${{ github.sha }} -f jobs/verdict-evaluation/Dockerfile .
+          else
+            docker build -t ${{ matrix.image }}:${{ github.sha }} ${{ matrix.context }}
+          fi
+      - name: Scan image
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: ${{ matrix.image }}:${{ github.sha }}
+          exit-code: "1"
+          severity: CRITICAL

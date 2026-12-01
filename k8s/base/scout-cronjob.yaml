@@ -1,0 +1,39 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: public-scout
+  namespace: idea-validator
+spec:
+  schedule: "0 2 * * *"
+  timeZone: "Asia/Karachi"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels: {app: ingestion}
+        spec:
+          restartPolicy: OnFailure
+          securityContext: {runAsNonRoot: true, runAsUser: 10005}
+          containers:
+            - name: scout
+              image: idea-ingestion:dev
+              imagePullPolicy: IfNotPresent
+              args: ["--max-items", "50", "--github-query", "education"]
+              env:
+                - {name: TOOL_LAYER_URL, value: http://tool-layer:8000}
+                - {name: KNOWLEDGE_URL, value: http://knowledge:8000}
+                - {name: PRODUCT_HUNT_ENABLED, value: "false"}
+              resources:
+                requests: {cpu: 50m, memory: 96Mi}
+                limits: {cpu: 500m, memory: 256Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}

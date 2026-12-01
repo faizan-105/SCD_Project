@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orchestrator
+  namespace: idea-validator
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: orchestrator}
+  template:
+    metadata:
+      labels: {app: orchestrator}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10007}
+      containers:
+        - name: orchestrator
+          image: idea-orchestrator:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8000}
+          env:
+            - {name: KNOWLEDGE_URL, value: http://knowledge:8000}
+            - {name: SCORER_URL, value: http://scorer:8000}
+            - {name: VERDICT_URL, value: http://verdict:8000}
+            - name: RUBRIC_SET_VERSION
+              valueFrom:
+                configMapKeyRef: {name: scorer-config, key: rubrics-version}
+            - {name: AGENTOPS_URL, value: http://agentops:8000}
+          readinessProbe:
+            httpGet: {path: /ready, port: http}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orchestrator
+  namespace: idea-validator
+spec:
+  selector: {app: orchestrator}
+  ports:
+    - {name: http, port: 8000, targetPort: http}

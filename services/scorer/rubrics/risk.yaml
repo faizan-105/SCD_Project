@@ -1,0 +1,12 @@
+dimension: risk
+version: 3
+scale: 0-5
+meaning: Higher means fewer legal, privacy, safety and platform-dependency risks.
+features: [legal_blocker, personal_data, safety_risk, platform_dependency]
+anchors:
+  0: {description: Clear legal or safety blocker, example: The core feature requires unauthorized access to private data.}
+  1: {description: Severe unresolved privacy or safety risk, example: Sensitive user data is collected without a safe handling plan.}
+  2: {description: Significant mitigations and platform approval are unresolved, example: The product depends on a restricted API.}
+  3: {description: Manageable risks with documented mitigations, example: Public data use is rate-limited and attributed.}
+  4: {description: Low risk with minor operational dependencies, example: Minimal public data is used with a second source available.}
+  5: {description: No material legal, privacy, safety or dependency concern found, example: Local-only prototype with synthetic inputs.}

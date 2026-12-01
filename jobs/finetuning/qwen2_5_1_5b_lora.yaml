@@ -1,0 +1,46 @@
+### Model: 1.5B instruct model, within the assignment's 1B-3B range
+model_name_or_path: Qwen/Qwen2.5-1.5B-Instruct
+quantization_bit: 4
+quantization_method: bnb
+double_quantization: true
+trust_remote_code: true
+
+### Supervised LoRA fine-tuning
+stage: sft
+do_train: true
+finetuning_type: lora
+lora_rank: 8
+lora_target: all
+
+### Dataset files are created by prepare_dataset.py
+dataset: idea_train
+eval_dataset: idea_eval
+dataset_dir: jobs/finetuning/data
+template: qwen
+cutoff_len: 4096
+preprocessing_num_workers: 1
+dataloader_num_workers: 0
+
+### Output and logging
+output_dir: jobs/finetuning/output/qwen2.5-1.5b-lora
+logging_steps: 5
+save_steps: 60
+plot_loss: true
+overwrite_output_dir: true
+save_only_model: false
+report_to: none
+
+### Training defaults: batch size 8 by accumulation; adjust only with recorded justification
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 8
+learning_rate: 1.0e-4
+num_train_epochs: 3.0
+lr_scheduler_type: cosine
+warmup_ratio: 0.1
+fp16: true
+### Evaluation runs once per epoch on the idea-isolated hand-checked split
+eval_strategy: epoch
+per_device_eval_batch_size: 1
+### Reproducibility
+data_seed: 17
+seed: 17
