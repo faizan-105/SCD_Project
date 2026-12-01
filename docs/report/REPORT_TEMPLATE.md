@@ -36,14 +36,14 @@ The browser calls only M1. M4 source collection and hosted scorer fallback use M
 
 | Module | Responsibility | Container / Kubernetes object | Evidence |
 |---|---|---|---|
-| M1 | Authentication, profile, Discover, Generate, Validate with duplicate/risk clarifications and live trace/cost stream, history, challenge, what-if, compare, ops views, budget consent | `gateway` Deployment | [screenshots and local run pending] |
+| M1 | Authentication, profile, Discover, Generate, Validate with duplicate/risk clarifications and live trace/cost stream, history, challenge, what-if, compare, ops views, budget consent | `gateway` Deployment | Route-level UI component check added; browser screenshots and local run pending |
 | M2 | PostgreSQL profile/run storage, migration helper, Redis cache backend for public fetches, retrieval and versioned/profile-keyed verdicts | `postgres` and `redis` manifests; Compose services | [durability/cache measurements pending] |
 | M3 | Evidence retrieval, parallel scoring, deterministic verdict call, traces | `orchestrator` Deployment | [trace screenshot and replay evidence pending] |
 | M4 | HN/GitHub ingestion and optional Product Hunt connector | ingestion Job, daily CronJob, Compose profile | [credentials and 1,500-card run pending] |
 | M5 | Official API allow-list, pacing, cache, hosted model path | `tool-layer` Deployment | [NetworkPolicy and rate/cache measurements pending] |
 | M6 | Source cards, URL dedupe, optional Ollama embeddings, reciprocal-rank fusion, deterministic lexical reranking, source/date filters | `knowledge` Deployment with persistent volume | [embedding model, 20-query retrieval evaluation and measured quality pending] |
 | M7 | Niche clusters, six-month dated-card trend labels (25% change; 20-card saturation proxy), evidence-linked gaps | `analyst` Deployment | [measured niche coverage and trend review pending] |
-| M8 | Up to three Ollama hypothesis/gap-analysis/skeptic rounds, M12 local semantic evidence filter with lexical fallback, cited template fallback | `ideation` Deployment | [local-model run and debate/rejection evaluation pending] |
+| M8 | Up to three Ollama hypothesis/gap-analysis/skeptic rounds, M12 local semantic evidence filter with lexical fallback, cited template fallback | `ideation` Deployment | Round-limit/citation/revision checks added to CI/Jenkins; local-model run and debate/rejection evaluation pending |
 | M9/M10 | Six rubric dimensions mapped to four specialist roles; Ollama scorer and fallback | `scorer` Deployment | [labeled data, fine-tuning, and model comparison pending] |
 | M11 | Gates, goal weights, thresholds, confidence, sensitivity, what-if | `verdict` Deployment and ConfigMap | [`services/verdict/tests/test_engine.py`; run evidence pending] |
 | M12 | Input rail, evidence-ID validation, Ollama entailment review with a 0.75 confidence floor, and a reported lexical fallback | `critic` Deployment | [injection/claim screenshots and semantic evaluation pending] |
