@@ -15,3 +15,21 @@ def test_signup_profile_and_private_history(monkeypatch, tmp_path):
     assert client.get("/profile", headers=headers).json()["goal"] == "course_project"
     assert client.get("/ideas", headers=headers).json() == []
     assert client.get("/ideas").status_code == 401
+
+
+def test_ui_route_serves_core_project_components_and_actions():
+    response = TestClient(gateway.app).get("/")
+    assert response.status_code == 200
+    page = response.text
+
+    for component_id in (
+        "email", "password", "skills", "hours", "goal", "discoverQuery",
+        "generateFocus", "idea", "verdict", "history", "compareResult", "opsMetrics",
+    ):
+        assert f'id="{component_id}"' in page
+
+    for action in (
+        "auth('register')", "saveProfile()", "discover()", "generateIdeas()",
+        "validateIdea()", "compareRuns()", "loadOps()",
+    ):
+        assert action in page
