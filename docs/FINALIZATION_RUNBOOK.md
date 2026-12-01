@@ -7,7 +7,7 @@ Run these steps in order to avoid rebuilding the stack or repeating evaluations.
 From PowerShell, in the repository root:
 
 ```powershell
-git switch docs/compose-run-evidence
+git switch docs/finalization-runbook
 git pull --ff-only
 docker compose build gateway ideation critic
 docker compose up -d gateway ideation critic
@@ -56,6 +56,6 @@ Use the Calico Minikube sequence in [`README.md`](../README.md#minikube-deployme
 
 ## 7. Pull request, CI, report, and team evidence
 
-Open the [project pull request](https://github.com/faizan-105/SCD_Project/pull/new/docs/compose-run-evidence), let GitHub Actions finish, and capture both real green and failing runs. Configure protected `main`; complete the planned conflict-resolution PR and Jenkins success/failure exercises without merging a deliberately failing change. Capture all filenames listed in [`screenshots/README.md`](screenshots/README.md).
+Open the [project pull request](https://github.com/faizan-105/SCD_Project/pull/new/docs/finalization-runbook), let GitHub Actions finish, and capture both real green and failing runs. Configure protected `main`; complete the planned conflict-resolution PR and Jenkins success/failure exercises without merging a deliberately failing change. Capture all filenames listed in [`screenshots/README.md`](screenshots/README.md).
 
 Fill [`report/REPORT_TEMPLATE.md`](report/REPORT_TEMPLATE.md) from saved measurements, keep its body within 10 pages, and put screenshots after the body. Complete [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md) together after Abdul's actual commits and review; both members must confirm hours, ownership, and signatures. Keep the AI-use log accurate.
