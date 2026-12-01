@@ -97,7 +97,7 @@ Set `ollama-model` in the `scorer-config` ConfigMap to a model listed by `ollama
 
 ## Configuration and secrets
 
-Copy `.env.example` to `.env` for local development. Never commit credentials. The fetch/tool service is the only module permitted internet egress in Kubernetes.
+Copy `.env.example` to `.env` for local development. Its database password matches the Compose default and the existing project database; keep `.env` out of commits. The fetch/tool service is the only module permitted internet egress in Kubernetes.
 
 Compose persists PostgreSQL, knowledge cards, gateway fallback data, and AgenticOps traces under the project’s ignored `data/` directory. This keeps application data with the project workspace without adding it to Git or container build contexts.
 
