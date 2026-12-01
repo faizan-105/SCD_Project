@@ -37,6 +37,9 @@ jobs:
       - name: Test critic guardrails
         working-directory: services/critic
         run: python -m pytest tests -q
+      - name: Test bounded ideation debate
+        working-directory: services/ideation
+        run: python -m pytest tests -q
       - name: Test gateway auth and profile
         working-directory: services/gateway
         run: python -m pytest tests -q
