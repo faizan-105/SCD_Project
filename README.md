@@ -113,6 +113,8 @@ Set `ollama-model` in the `scorer-config` ConfigMap to a model listed by `ollama
 - `k8s/`: Kubernetes manifests
 - `docs/`: decision records, AI-usage log, contribution table, and final report
 
+For the deadline run-through, follow the ordered [finalization runbook](docs/FINALIZATION_RUNBOOK.md) and capture the files listed in `docs/screenshots/README.md`.
+
 ## Configuration and secrets
 
 Copy `.env.example` to `.env` for local development. Its database password matches the Compose default and the existing project database; keep `.env` out of commits. The fetch/tool service is the only module permitted internet egress in Kubernetes.
