@@ -560,7 +560,7 @@ async def decide_discover_approval(approval_id: str, body: DiscoverDecision,
 async def generate(body: GenerateBody, email: str = Depends(current_user)):
     """Turn retrieved public evidence into bounded hypotheses with an explicit skeptic pass."""
     profile = get_profile(email)
-    async with httpx.AsyncClient(timeout=120) as client:
+    async with httpx.AsyncClient(timeout=180) as client:
         guard = await client.post(f"{CRITIC_URL}/input", json={"text": body.focus}, timeout=10)
         guard.raise_for_status()
         if not guard.json().get("accepted"):
@@ -577,7 +577,7 @@ async def generate(body: GenerateBody, email: str = Depends(current_user)):
         analysis = analysis_response.json()
         ideas_response = await client.post(f"{IDEATION_URL}/generate", json={
             "focus": body.focus, "gaps": analysis["gaps"], "skills": profile.skills,
-            "candidates": body.candidates})
+            "candidates": body.candidates, "debate_rounds": 3})
         ideas_response.raise_for_status()
     return {"analysis": analysis, **ideas_response.json()}
 
