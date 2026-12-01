@@ -43,10 +43,10 @@ The browser calls only M1. M4 source collection and hosted scorer fallback use M
 | M5 | Official API allow-list, pacing, cache, hosted model path | `tool-layer` Deployment | [NetworkPolicy and rate/cache measurements pending] |
 | M6 | Source cards, URL dedupe, optional Ollama embeddings, reciprocal-rank fusion, deterministic lexical reranking, source/date filters | `knowledge` Deployment with persistent volume | [embedding model, 20-query retrieval evaluation and measured quality pending] |
 | M7 | Niche clusters, six-month dated-card trend labels (25% change; 20-card saturation proxy), evidence-linked gaps | `analyst` Deployment | [measured niche coverage and trend review pending] |
-| M8 | One-round Ollama hypothesis and skeptic generation, M12 evidence filter, cited template fallback | `ideation` Deployment | [local-model run and debate/rejection evaluation pending] |
+| M8 | One-round Ollama hypothesis and skeptic generation, M12 local semantic evidence filter with lexical fallback, cited template fallback | `ideation` Deployment | [local-model run and debate/rejection evaluation pending] |
 | M9/M10 | Six rubric dimensions mapped to four specialist roles; Ollama scorer and fallback | `scorer` Deployment | [labeled data, fine-tuning, and model comparison pending] |
 | M11 | Gates, goal weights, thresholds, confidence, sensitivity, what-if | `verdict` Deployment and ConfigMap | [`services/verdict/tests/test_engine.py`; run evidence pending] |
-| M12 | Input rail and evidence-linked claim challenge | `critic` Deployment | [injection/claim screenshots and semantic evaluation pending] |
+| M12 | Input rail, evidence-ID validation, Ollama entailment review with a 0.75 confidence floor, and a reported lexical fallback | `critic` Deployment | [injection/claim screenshots and semantic evaluation pending] |
 | M13 | Trace store, replay, budgets, approval metrics, drift endpoint | `agentops` Deployment | [approval/decline screenshots and measured dashboard pending] |
 | M14 | Compose, Kubernetes manifests, GitHub Actions, Jenkins delivery | `docker-compose.yml`, `k8s/`, workflows, `Jenkinsfile` | [cluster, pipeline, rollout, rollback screenshots pending] |
 
@@ -110,7 +110,7 @@ Minikube deployment, the enforcing CNI and NetworkPolicy checks, Kubernetes reso
 
 ## 8. Known limits and next steps
 
-Known limits in the current repository include FTS5 fallback when no embedding model is configured, heuristic niche analysis, a single M8 debate round, lexical claim/evidence checking, no completed labeled scoring set or fine-tuning run, no mid-run budget resume after a cap stops a workflow, and no recorded-window drift evidence. The Compose readiness check is complete; source coverage and volume, model quality, measured resource requests/limits, and Kubernetes behavior still need evidence. Next steps are to collect and snapshot public API data, complete labeled evaluation and training decisions, exercise Minikube and NetworkPolicy, capture required screenshots, fill measured results, and review/commit through the team's pull request workflow.
+Known limits in the current repository include FTS5 fallback when no embedding model is configured, heuristic niche analysis, a single M8 debate round, model-dependent M12 support judgments with an explicitly marked lexical fallback, no completed labeled scoring set or fine-tuning run, no mid-run budget resume after a cap stops a workflow, and no recorded-window drift evidence. The Compose readiness check is complete; source coverage and volume, model quality, critic calibration, measured resource requests/limits, and Kubernetes behavior still need evidence. Next steps are to collect and snapshot public API data, complete labeled evaluation and training decisions, exercise Minikube and NetworkPolicy, capture required screenshots, fill measured results, and review/commit through the team's pull request workflow.
 
 ## Screenshots and captions
 

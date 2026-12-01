@@ -2,6 +2,7 @@
 
 | Date | Tool | What was requested | What the team changed | Why |
 |---|---|---|---|---|
+| 2026-12-01 | Codex | Replace M12 lexical-only claim review with a local semantic evidence check | Added structured Ollama entailment verdicts, a 0.75 confidence threshold, explicit lexical fallback, Compose/Kubernetes configuration, and visible critic details in M8 output | Improve evidence relevance review while keeping the installed local model as the only semantic dependency; calibration remains pending |
 | 2026-12-01 | Codex | Initial repository scaffold and deterministic verdict engine | Pending team review | Build the rule-based decision core first |
 | 2026-12-01 | Codex | M7/M8 analysis and hypothesis services, M9 specialist-role mapping, Redis cache, PostgreSQL gateway storage and migration, M10 dataset preparation, ingestion jobs, and platform wiring | Draft implementation pending team review; at this entry the stack had not yet been run (the later Compose run is recorded below) | Address module checklist gaps before the team’s local run |
 | 2026-12-01 | Codex | M10 dataset registration, pinned 1.5B QLoRA/merge recipe, Ollama/M5 prediction runner, and comparable evaluation metrics | Draft pending team review; no training data/results yet | Make fine-tuning and model comparison reproducible when reviewed labels are available |

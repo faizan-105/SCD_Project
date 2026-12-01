@@ -20,6 +20,12 @@ spec:
             - {name: http, containerPort: 8000}
           env:
             - {name: KNOWLEDGE_URL, value: http://knowledge:8000}
+            - name: OLLAMA_BASE_URL
+              valueFrom:
+                configMapKeyRef: {name: scorer-config, key: ollama-base-url}
+            - name: OLLAMA_MODEL
+              valueFrom:
+                configMapKeyRef: {name: scorer-config, key: ollama-model}
           readinessProbe:
             httpGet: {path: /ready, port: http}
             initialDelaySeconds: 3

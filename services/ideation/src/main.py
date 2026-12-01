@@ -170,7 +170,7 @@ async def critic_filter(candidates: list[dict]) -> tuple[list[dict], list[dict]]
     claims = [{"dimension": "demand_pain", "claim": item["skeptic_challenge"],
                "evidence_ids": item["skeptic_evidence_ids"]} for item in candidates]
     try:
-        async with httpx.AsyncClient(timeout=20) as client:
+        async with httpx.AsyncClient(timeout=25) as client:
             response = await client.post(f"{CRITIC_URL}/check", json={"claims": claims})
             response.raise_for_status()
             reviews = response.json().get("results", [])
@@ -186,16 +186,25 @@ async def critic_filter(candidates: list[dict]) -> tuple[list[dict], list[dict]]
         if review.get("accepted") and item["defeats_idea"]:
             dropped.append({"idea": item["idea"], "reason": "Skeptic objection passed the evidence critic.",
                             "evidence_ids": item["skeptic_evidence_ids"], "severity": "high",
-                            "critic_method": review.get("method"), "overlap": review.get("overlap")})
+                            "critic_method": review.get("method"), "overlap": review.get("overlap"),
+                            "semantic_verdict": review.get("semantic_verdict"),
+                            "semantic_confidence": review.get("semantic_confidence")})
             continue
         supported = bool(review.get("accepted"))
-        review_text = (f"Objection is supported but does not defeat the hypothesis ({review.get('method')}, overlap {review.get('overlap')})."
-                       if supported else f"Objection was not accepted by the evidence critic ({review.get('method', 'unavailable')}).")
+        review_text = (f"Objection review: {review.get('method', 'unavailable')}; semantic verdict "
+                       f"{review.get('semantic_verdict', 'unavailable')} at confidence "
+                       f"{review.get('semantic_confidence', 'unavailable')}; overlap {review.get('overlap')}. "
+                       f"{review.get('reason', '')}")
         survivors.append({"idea": item["idea"],
                           "gap_analysis": {"opportunity": item["opportunity"], "signal": item["signal"]},
                           "skeptic": {"challenge": item["skeptic_challenge"], "next_test": item["next_test"],
                                       "severity": "medium",
-                                      "supported": supported, "review": review_text},
+                                      "supported": supported, "review": review_text,
+                                      "critic": {"method": review.get("method"),
+                                                 "semantic_verdict": review.get("semantic_verdict"),
+                                                 "semantic_confidence": review.get("semantic_confidence"),
+                                                 "overlap": review.get("overlap"),
+                                                 "reason": review.get("reason")}},
                           "evidence_ids": item["evidence_ids"],
                           "roles": ["ideator", "gap_analyst", "skeptic"]})
     return survivors, dropped
@@ -219,4 +228,4 @@ async def generate(req: GenerateRequest):
             "status": "generated" if survivors else "no_survivors",
             "method": "ollama_one_round_critic_filtered",
             "debate_rounds": 1,
-            "limitation": "The skeptic critic uses lexical evidence overlap; accepted objections are not semantic proof."}
+            "limitation": "The local semantic critic is an advisory model judgment with a lexical fallback; review its evidence before relying on an accepted objection."}
