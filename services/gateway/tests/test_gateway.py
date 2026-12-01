@@ -1,8 +1,11 @@
+import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 import src.main as gateway
 
 
 def test_signup_profile_and_private_history(monkeypatch, tmp_path):
+    monkeypatch.setattr(gateway, "DATABASE_URL", "")
     monkeypatch.setattr(gateway, "DB_PATH", str(tmp_path / "gateway.sqlite3"))
     gateway.initialize()
     client = TestClient(gateway.app)
@@ -15,6 +18,43 @@ def test_signup_profile_and_private_history(monkeypatch, tmp_path):
     assert client.get("/profile", headers=headers).json()["goal"] == "course_project"
     assert client.get("/ideas", headers=headers).json() == []
     assert client.get("/ideas").status_code == 401
+
+
+def test_gateway_service_layers_persist_owned_version_history(monkeypatch, tmp_path):
+    monkeypatch.setattr(gateway, "DATABASE_URL", "")
+    monkeypatch.setattr(gateway, "DB_PATH", str(tmp_path / "gateway-layers.sqlite3"))
+    gateway.initialize()
+
+    email = "layered@example.edu"
+    password = "a sufficiently long password"
+    gateway.services.register_user(email, password)
+    gateway.services.authenticate_user(email, password)
+    with pytest.raises(HTTPException) as duplicate:
+        gateway.services.register_user(email, password)
+    assert duplicate.value.status_code == 409
+
+    profile = gateway.Profile.model_validate({
+        "skills": ["python"], "hours_per_week": 10, "weeks_available": 12,
+        "team_size": 1, "compute": "laptop", "goal": "course_project",
+        "interests": ["education"],
+    })
+    gateway.services.update_profile(email, profile)
+    assert gateway.services.get_profile(email).goal == "course_project"
+
+    first = {"run_id": "run-root", "verdict": {"decision": "PIVOT"}}
+    second = {"run_id": "run-child", "verdict": {"decision": "GO"}}
+    gateway.services.save_run(email, profile, first, "Study planner")
+    gateway.services.save_run(email, profile, second, "Study planner for tutors", "run-root")
+
+    history = gateway.services.list_runs(email)
+    assert {row["id"] for row in history} == {"run-root", "run-child"}
+    versions = gateway.services.versions(email, "run-child")
+    assert [(row["id"], row["version"]) for row in versions] == [
+        ("run-root", 1), ("run-child", 2),
+    ]
+    with pytest.raises(HTTPException) as private_run:
+        gateway.services.owned_run("other@example.edu", "run-root")
+    assert private_run.value.status_code == 404
 
 
 def test_ui_route_serves_core_project_components_and_actions():
