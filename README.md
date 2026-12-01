@@ -21,6 +21,24 @@ A student project decision-support system for discovering ideas and validating t
 - `k8s/base`: initial namespace, verdict and knowledge workloads, persistent storage, and egress policies.
 - `.github/workflows/pr-checks.yml` and `Jenkinsfile`: initial checks and delivery pipeline.
 
+## GitHub branch and review workflow
+
+The `pr-checks` workflow runs the `quality` job and a 12-image Docker build/scan matrix on pull requests. Create a topic branch for each change and open a pull request into `main`:
+
+```powershell
+git switch main
+git pull --ff-only
+git switch -c feat/short-change-name
+# make and review the change
+git add <changed-files>
+git commit -m "Describe the change"
+git push -u origin feat/short-change-name
+```
+
+In GitHub repository settings, protect `main`: require pull requests, one approving teammate review, resolved review conversations, the `quality` check, and every Docker matrix check produced by the workflow. Open a pull request first so GitHub has run the workflow and lists the current check names. Disable force pushes and branch deletion for `main`. See [GitHub's branch protection documentation](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
+
+Each teammate should push while signed in to their own GitHub account and set the local Git author name and email to match that account. Keep code attribution tied to the person who made the change; a collaborator's access does not make a different person's commit their work.
+
 Knowledge retrieval has an FTS5 baseline and optional Ollama embedding search with reciprocal-rank fusion and a deterministic lexical reranker. Set `EMBEDDING_MODEL` in `.env` to an installed Ollama embedding model to enable vectors; use the backfill endpoint for existing cards. A 20-query Recall@5/MRR runner is prepared; hand-judged relevant card IDs and measured results remain pending. M11 now has a team-label evaluation runner that reports before/after confusion matrices and false-GO rate, plus Compose, Kubernetes CronJob, and Jenkins nightly paths; reviewed labels and measured results remain pending. M7 uses transparent heuristics; M8 has a single local-model debate round and a lexical critic filter, with multi-round debate and evaluation still pending. See [implementation status](docs/IMPLEMENTATION_STATUS.md).
 - The assignment description and setup guide are in the parent workspace as `Project.pdf` and `Project_Guide.pdf`.
 
