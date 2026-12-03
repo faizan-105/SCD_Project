@@ -82,6 +82,8 @@ The engine reports confidence, weakest dimension, sensitivity, and what-if candi
 | GitHub | Official REST API | [ ] | [ ] | [ ] |
 | Product Hunt | Official GraphQL API | [ ] | [ ] | [ ] |
 
+**Initial local seed collection (2026-12-03):** A bounded run requested 25 items per source from Hacker News and GitHub. It added 25 Hacker News cards and 25 GitHub cards, with zero duplicates, dropped items, or source errors. Product Hunt was disabled for this run. This 50-card seed batch was used to make the first local Discover flow testable; it does not meet the assignment's 1,500-card, three-source collection target. Record the final retained totals and date ranges from `/evidence/stats` after the full collection.
+
 **Retrieval evaluation:** Twenty queries and a Recall@k/MRR runner are prepared in `eval/retrieval/`. Hand-judged relevant card IDs and measured results are pending. The evaluator refuses unlabeled queries. M6 can use Ollama embeddings with reciprocal-rank fusion and a deterministic lexical reranker, with an FTS5 fallback when no embedding model is configured. Compare both modes on the same reviewed queries before claiming a quality improvement.
 
 **Ethics:** [API terms, rate limits, public-only fields, retention and attribution.]
