@@ -39,6 +39,13 @@ def test_missing_citations_cause_abstention():
     assert parse_score(raw, set())[-1] is True
 
 
+def test_evidence_quote_accepts_knowledge_card_summary_limit():
+    evidence = main.Evidence(evidence_id="card-1#c0", card_id="card-1",
+                             quote="x" * 1000, source="github",
+                             url="https://github.com/example/study")
+    assert len(evidence.quote) == 1000
+
+
 def test_local_only_mode_never_calls_hosted_fallback(monkeypatch):
     monkeypatch.setattr(main, "HOSTED_FALLBACK_ENABLED", False)
     monkeypatch.setattr(main, "OLLAMA_MODEL", "llama3.2:3b")

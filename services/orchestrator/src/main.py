@@ -145,7 +145,11 @@ async def validate(req: ValidateRequest):
         scores = {}
         for dimension, output in zip(DIMENSIONS, outputs, strict=True):
             if isinstance(output, Exception):
-                scores[dimension] = Score(0, 0, [], f"Scorer failed or abstained: {type(output).__name__}")
+                reason = f"Scorer failed or abstained: {type(output).__name__}"
+                if isinstance(output, httpx.HTTPStatusError):
+                    detail = output.response.text[:300].replace("\n", " ")
+                    reason = f"Scorer returned HTTP {output.response.status_code}: {detail}"
+                scores[dimension] = Score(0, 0, [], reason)
                 await trace(client, run_id, DIMENSIONS.index(dimension) + 2, f"{AGENT_FOR_DIMENSION[dimension]}_agent",
                             "event", "score", dimension, "abstained", error=type(output).__name__)
             else:

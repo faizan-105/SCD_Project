@@ -34,7 +34,8 @@ AGENT_GUIDANCE = {"market_insights": "assess target-user pain and competitive al
 class Evidence(BaseModel):
     evidence_id: str = Field(min_length=1, max_length=150)
     card_id: str = Field(min_length=1, max_length=100)
-    quote: str = Field(min_length=1, max_length=700)
+    # Match M6 Card.summary's 1,000-character limit so retrieved cards validate.
+    quote: str = Field(min_length=1, max_length=1000)
     source: str = Field(min_length=1, max_length=50)
     url: str = Field(min_length=1, max_length=500)
 
