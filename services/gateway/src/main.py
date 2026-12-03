@@ -32,6 +32,7 @@ ANALYST_URL = os.getenv("ANALYST_URL", "http://analyst:8000").rstrip("/")
 IDEATION_URL = os.getenv("IDEATION_URL", "http://ideation:8000").rstrip("/")
 MAX_RUN_COST_USD = float(os.getenv("MAX_RUN_COST_USD", "0.05"))
 APPROVAL_COST_THRESHOLD_USD = float(os.getenv("APPROVAL_COST_THRESHOLD_USD", "0.025"))
+HOSTED_FALLBACK_ENABLED = os.getenv("HOSTED_FALLBACK_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
 APPROVAL_TTL_SECONDS = 15 * 60
 TOKEN_TTL = 8 * 60 * 60
 _attempts: dict[str, deque[float]] = defaultdict(deque)
@@ -220,6 +221,12 @@ async def search_cards(query: str, limit: int) -> list[dict]:
         return response.json().get("results", [])
 
 
+def estimated_hosted_fallback_cost(candidate_count: int) -> float:
+    if not HOSTED_FALLBACK_ENABLED:
+        return 0.0
+    return round(candidate_count * MAX_RUN_COST_USD, 6)
+
+
 async def assess_discovered_cards(email: str, profile: Profile, cards: list[dict], query: str) -> dict:
     async def assess(card: dict):
         idea = f"{card['name']}: {card['quote']}"
@@ -321,7 +328,7 @@ async def discover(q: str = Query(min_length=2, max_length=200), limit: int = Qu
 
     # Every candidate is a separate run with the same AgenticOps cost ceiling.
     # Ask before a user starts work whose worst-case fallback cost exceeds the threshold.
-    max_cost_usd = round(len(cards) * MAX_RUN_COST_USD, 6)
+    max_cost_usd = estimated_hosted_fallback_cost(len(cards))
     if max_cost_usd > APPROVAL_COST_THRESHOLD_USD:
         approval_id = secrets.token_hex(16)
         card_ids = [card["card_id"] for card in cards]

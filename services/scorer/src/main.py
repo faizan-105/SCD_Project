@@ -16,6 +16,7 @@ OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://host.docker.internal:1143
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "")
 TOOL_LAYER_URL = os.getenv("TOOL_LAYER_URL", "http://tool-layer:8000").rstrip("/")
 HOSTED_MODEL = os.getenv("HOSTED_MODEL", "gpt-4o-mini")
+HOSTED_FALLBACK_ENABLED = os.getenv("HOSTED_FALLBACK_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
 HOSTED_INPUT_USD_PER_MILLION = float(os.getenv("HOSTED_INPUT_USD_PER_MILLION", "0.15"))
 HOSTED_OUTPUT_USD_PER_MILLION = float(os.getenv("HOSTED_OUTPUT_USD_PER_MILLION", "0.60"))
 DIMENSIONS = ("demand_pain", "competition", "differentiation", "feasibility", "risk", "learning")
@@ -179,6 +180,8 @@ async def score(req: ScoreRequest):
                                  tokens_out=int(usage.get("completion_tokens", 0)), cost_usd=0)
         except (httpx.HTTPError, KeyError, IndexError, json.JSONDecodeError, ValueError, RuntimeError) as exc:
             local_error = str(exc)[:500]
+    if not HOSTED_FALLBACK_ENABLED:
+        raise HTTPException(status_code=503, detail="Local scoring failed; hosted fallback is disabled")
     try:
         raw, usage = await hosted_completion(build_messages(req, rubric, local_error))
         result = parse_score(raw, allowed_ids)

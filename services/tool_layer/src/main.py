@@ -21,6 +21,7 @@ _last_call: dict[str, float] = {}
 _cache: dict[str, tuple[float, object, int]] = {}
 _request_lock = asyncio.Lock()
 MIN_INTERVAL = float(os.getenv("MIN_DOMAIN_INTERVAL_SECONDS", "1.0"))
+HOSTED_FALLBACK_ENABLED = os.getenv("HOSTED_FALLBACK_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
 CACHE_TTL = int(os.getenv("FETCH_CACHE_TTL_SECONDS", "3600"))
 REDIS_URL = os.getenv("REDIS_URL", "")
 _redis: Redis | None = Redis.from_url(REDIS_URL, decode_responses=True) if REDIS_URL else None
@@ -86,7 +87,8 @@ async def fetch(req: FetchRequest):
             raise HTTPException(status_code=422, detail="Hosted fallback accepts bounded chat-completion requests only")
         messages = req.body.get("messages", [])
         max_tokens = req.body.get("max_tokens")
-        if (not os.getenv("HOSTED_MODEL_API_KEY") or req.body.get("model") != os.getenv("HOSTED_MODEL", "gpt-4o-mini")
+        if (not HOSTED_FALLBACK_ENABLED or not os.getenv("HOSTED_MODEL_API_KEY")
+                or req.body.get("model") != os.getenv("HOSTED_MODEL", "gpt-4o-mini")
                 or not isinstance(messages, list) or not 1 <= len(messages) <= 8
                 or len(json.dumps(messages)) > 20000 or not isinstance(max_tokens, int) or not 1 <= max_tokens <= 2000):
             raise HTTPException(status_code=403, detail="Hosted fallback request is missing credentials or exceeds limits")

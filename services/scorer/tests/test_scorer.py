@@ -1,7 +1,10 @@
+import asyncio
 import json
 
 import pytest
+from fastapi import HTTPException
 
+from src import main
 from src.main import DIMENSIONS, parse_score, rubric_for
 
 
@@ -23,3 +26,29 @@ def test_valid_output_must_cite_supplied_evidence():
 def test_missing_citations_cause_abstention():
     raw = json.dumps({"score": None, "confidence": 0, "evidence_ids": [], "reason": "No support."})
     assert parse_score(raw, set())[-1] is True
+
+
+def test_local_only_mode_never_calls_hosted_fallback(monkeypatch):
+    monkeypatch.setattr(main, "HOSTED_FALLBACK_ENABLED", False)
+    monkeypatch.setattr(main, "OLLAMA_MODEL", "llama3.2:3b")
+
+    async def local_failure(_messages):
+        raise RuntimeError("Ollama unavailable")
+
+    async def hosted_must_not_run(_messages):
+        pytest.fail("hosted fallback must remain disabled")
+
+    monkeypatch.setattr(main, "local_completion", local_failure)
+    monkeypatch.setattr(main, "hosted_completion", hosted_must_not_run)
+    request = main.ScoreRequest(
+        dimension="demand_pain",
+        idea="A study planner for students",
+        evidence=[main.Evidence(evidence_id="card-1#c0", card_id="card-1",
+                                quote="Students report repeated planning problems.",
+                                source="github", url="https://github.com/example/study")],
+    )
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(main.score(request))
+    assert error.value.status_code == 503
+    assert "hosted fallback is disabled" in error.value.detail

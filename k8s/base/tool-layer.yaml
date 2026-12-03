@@ -31,6 +31,7 @@ spec:
               valueFrom:
                 secretKeyRef: {name: source-api-credentials, key: hosted-model-api-key, optional: true}
             - {name: HOSTED_MODEL, value: gpt-4o-mini}
+            - {name: HOSTED_FALLBACK_ENABLED, value: "false"}
           readinessProbe:
             httpGet: {path: /ready, port: http}
             initialDelaySeconds: 3

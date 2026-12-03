@@ -9,10 +9,12 @@ From PowerShell, in the repository root:
 ```powershell
 git switch docs/finalization-runbook
 git pull --ff-only
-docker compose build gateway ideation critic
-docker compose up -d gateway ideation critic
+docker compose build gateway scorer ideation critic
+docker compose up -d gateway scorer ideation critic
 docker compose ps
 ```
+
+For a no-hosted-cost run, keep `HOSTED_FALLBACK_ENABLED=false` in the ignored `.env` file (the default). The gateway will not request paid-model approval, and M10/M5 will block hosted scoring calls.
 
 Open `http://localhost:8000`, sign in, save a profile, and try Discover, Generate, Validate, challenge, and what-if. Ollama should already be running with `llama3.2:3b` and `nomic-embed-text:latest`.
 

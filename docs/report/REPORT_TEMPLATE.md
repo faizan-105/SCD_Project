@@ -10,7 +10,7 @@
 
 This project is a student-facing idea discovery and validation system. It gathers public product and project signals, retrieves cited cards, asks a local rubric scorer to assess six dimensions, and uses a deterministic verdict engine for GO, PIVOT, NO-GO, or INSUFFICIENT EVIDENCE. Profiles affect feasibility and goal-specific weights. The repository contains an initial implementation of the service stack, local Compose setup, Kubernetes manifests, CI/CD configuration, ingestion and fine-tuning workflows, and this report scaffold.
 
-The current scoring model is configured for Ollama, with a hosted fallback routed through M5. The repository includes a QLoRA preparation path, but the labeled dataset, training run, model comparison, retrieval measurements, full Minikube run, UI screenshots, and team-reviewed report results are pending. Do not present those as completed until measured. See `docs/IMPLEMENTATION_STATUS.md` for the module-by-module record.
+The current scoring model is configured for Ollama. Hosted fallback is opt-in and disabled by default; M10 and M5 both block hosted calls unless explicitly enabled. The repository includes a QLoRA preparation path, but the labeled dataset, training run, model comparison, retrieval measurements, full Minikube run, UI screenshots, and team-reviewed report results are pending. Do not present those as completed until measured. See `docs/IMPLEMENTATION_STATUS.md` for the module-by-module record.
 
 ## 2. Architecture and modules
 
@@ -36,7 +36,7 @@ The browser calls only M1. M4 source collection and hosted scorer fallback use M
 
 | Module | Responsibility | Container / Kubernetes object | Evidence |
 |---|---|---|---|
-| M1 | Authentication, profile, Discover, Generate, Validate with duplicate/risk clarifications and live trace/cost stream, history, challenge, what-if, compare, ops views, budget consent | `gateway` Deployment | Route-level UI component check added; browser screenshots and local run pending |
+| M1 | Authentication, profile, Discover, Generate, Validate with duplicate/risk clarifications and live trace/cost stream, history, challenge, what-if, compare, ops views, optional hosted-budget consent | `gateway` Deployment | Route-level UI component check added; browser screenshots and local run pending |
 | M2 | PostgreSQL profile/run storage, SQLite fallback, separate database/repository/service layers, migration helper, Redis cache backend for public fetches, retrieval and versioned/profile-keyed verdicts | `gateway/src/database.py`, `repositories.py`, `services.py`; `postgres` and `redis` manifests | [durability/cache measurements pending] |
 | M3 | Evidence retrieval, parallel scoring, deterministic verdict call, traces | `orchestrator` Deployment | [trace screenshot and replay evidence pending] |
 | M4 | HN/GitHub ingestion and optional Product Hunt connector | ingestion Job, daily CronJob, Compose profile | [credentials and 1,500-card run pending] |
@@ -44,7 +44,7 @@ The browser calls only M1. M4 source collection and hosted scorer fallback use M
 | M6 | Source cards, URL dedupe, optional Ollama embeddings, reciprocal-rank fusion, deterministic lexical reranking, source/date filters | `knowledge` Deployment with persistent volume | [embedding model, 20-query retrieval evaluation and measured quality pending] |
 | M7 | Niche clusters, six-month dated-card trend labels (25% change; 20-card saturation proxy), evidence-linked gaps | `analyst` Deployment | [measured niche coverage and trend review pending] |
 | M8 | Up to three Ollama hypothesis/gap-analysis/skeptic rounds, M12 local semantic evidence filter with lexical fallback, cited template fallback | `ideation` Deployment | Round-limit/citation/revision checks added to CI/Jenkins; local-model run and debate/rejection evaluation pending |
-| M9/M10 | Six rubric dimensions mapped to four specialist roles; Ollama scorer and fallback | `scorer` Deployment | [labeled data, fine-tuning, and model comparison pending] |
+| M9/M10 | Six rubric dimensions mapped to four specialist roles; Ollama scorer and opt-in hosted fallback (disabled by default) | `scorer` Deployment | [labeled data, fine-tuning, and model comparison pending] |
 | M11 | Gates, goal weights, thresholds, confidence, sensitivity, what-if | `verdict` Deployment and ConfigMap | [`services/verdict/tests/test_engine.py`; run evidence pending] |
 | M12 | Input rail, evidence-ID validation, Ollama entailment review with a 0.75 confidence floor, and a reported lexical fallback | `critic` Deployment | [injection/claim screenshots and semantic evaluation pending] |
 | M13 | Trace store, replay, budgets, approval metrics, drift endpoint | `agentops` Deployment | [approval/decline screenshots and measured dashboard pending] |
@@ -102,7 +102,7 @@ The engine reports confidence, weakest dimension, sensitivity, and what-if candi
 
 ## 6. AgenticOps
 
-M13 stores JSONL records by run ID and exposes trace and recorded-tool replay endpoints. It enforces configured per-run caps for tokens, pages, steps, and cost. Before Discover scoring starts, M1 shows the matched candidates and total worst-case hosted fallback cap when that cap exceeds the approval threshold; the user can approve or decline, and the 15-minute decision is recorded in M13. The current default is `$0.05` per candidate and `$0.025` approval threshold, matching the AgenticOps cost cap. The gateway exposes aggregate metrics and a two-window score drift endpoint; drift abstains when either window has too few samples. A run that reaches any cap stops; it does not resume mid-run. Capture approval/decline counts and the cost display after exercising both paths.
+M13 stores JSONL records by run ID and exposes trace and recorded-tool replay endpoints. It enforces configured per-run caps for tokens, pages, steps, and cost. When hosted fallback is enabled, before Discover scoring starts M1 shows the matched candidates and total worst-case hosted fallback cap when it exceeds the approval threshold; the user can approve or decline, and the 15-minute decision is recorded in M13. Hosted fallback is disabled by default, so the default local-only run has no hosted API cost or approval prompt. The gateway exposes aggregate metrics and a two-window score drift endpoint; drift abstains when either window has too few samples. A run that reaches any cap stops; it does not resume mid-run. Capture approval/decline counts and the cost display only when testing the explicitly enabled hosted path.
 
 ## 7. Platform and delivery
 

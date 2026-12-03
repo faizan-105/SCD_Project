@@ -73,3 +73,11 @@ def test_ui_route_serves_core_project_components_and_actions():
         "validateIdea()", "compareRuns()", "loadOps()",
     ):
         assert action in page
+
+
+def test_local_only_mode_has_no_hosted_budget(monkeypatch):
+    monkeypatch.setattr(gateway, "HOSTED_FALLBACK_ENABLED", False)
+    assert gateway.estimated_hosted_fallback_cost(3) == 0
+
+    monkeypatch.setattr(gateway, "HOSTED_FALLBACK_ENABLED", True)
+    assert gateway.estimated_hosted_fallback_cost(3) == 0.15
