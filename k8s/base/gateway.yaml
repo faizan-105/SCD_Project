@@ -29,6 +29,7 @@ spec:
             - {name: MAX_RUN_COST_USD, value: "0.05"}
             - {name: APPROVAL_COST_THRESHOLD_USD, value: "0.025"}
             - {name: HOSTED_FALLBACK_ENABLED, value: "false"}
+            - {name: DISCOVERY_CANDIDATE_CONCURRENCY, value: "1"}
             - name: AUTH_SECRET
               valueFrom:
                 secretKeyRef: {name: app-secrets, key: auth-secret, optional: true}

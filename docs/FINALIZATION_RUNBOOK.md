@@ -9,8 +9,8 @@ From PowerShell, in the repository root:
 ```powershell
 git switch docs/finalization-runbook
 git pull --ff-only
-docker compose build gateway scorer ideation critic
-docker compose up -d gateway scorer ideation critic
+docker compose build gateway scorer ideation critic orchestrator
+docker compose up -d gateway scorer ideation critic orchestrator
 docker compose ps
 ```
 

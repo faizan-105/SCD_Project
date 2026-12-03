@@ -33,6 +33,7 @@ IDEATION_URL = os.getenv("IDEATION_URL", "http://ideation:8000").rstrip("/")
 MAX_RUN_COST_USD = float(os.getenv("MAX_RUN_COST_USD", "0.05"))
 APPROVAL_COST_THRESHOLD_USD = float(os.getenv("APPROVAL_COST_THRESHOLD_USD", "0.025"))
 HOSTED_FALLBACK_ENABLED = os.getenv("HOSTED_FALLBACK_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
+DISCOVERY_CANDIDATE_CONCURRENCY = max(1, int(os.getenv("DISCOVERY_CANDIDATE_CONCURRENCY", "1")))
 APPROVAL_TTL_SECONDS = 15 * 60
 TOKEN_TTL = 8 * 60 * 60
 _attempts: dict[str, deque[float]] = defaultdict(deque)
@@ -234,8 +235,13 @@ async def assess_discovered_cards(email: str, profile: Profile, cards: list[dict
         result["estimated_hours"] = 30
         return {"source": card, **save_run(email, profile, result, idea)}
 
-    import asyncio
-    results = await asyncio.gather(*(assess(card) for card in cards), return_exceptions=True)
+    semaphore = asyncio.Semaphore(DISCOVERY_CANDIDATE_CONCURRENCY)
+
+    async def bounded_assess(card: dict):
+        async with semaphore:
+            return await assess(card)
+
+    results = await asyncio.gather(*(bounded_assess(card) for card in cards), return_exceptions=True)
     found = [result for result in results if isinstance(result, dict)]
     found.sort(key=lambda row: (row["verdict"]["verdict"] == "GO", row["verdict"]["score"]), reverse=True)
     return {"query": query, "results": found, "failed": len(results) - len(found)}

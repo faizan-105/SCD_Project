@@ -1,4 +1,5 @@
 """M10 rubric scorer using Ollama locally and M5 for hosted fallback."""
+import asyncio
 import json
 import os
 import time
@@ -16,6 +17,8 @@ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "")
 TOOL_LAYER_URL = os.getenv("TOOL_LAYER_URL", "http://tool-layer:8000").rstrip("/")
 HOSTED_MODEL = os.getenv("HOSTED_MODEL", "gpt-4o-mini")
 HOSTED_FALLBACK_ENABLED = os.getenv("HOSTED_FALLBACK_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
+LOCAL_SCORER_CONCURRENCY = max(1, int(os.getenv("LOCAL_SCORER_CONCURRENCY", "2")))
+_LOCAL_SCORING_SEMAPHORE = asyncio.Semaphore(LOCAL_SCORER_CONCURRENCY)
 HOSTED_INPUT_USD_PER_MILLION = float(os.getenv("HOSTED_INPUT_USD_PER_MILLION", "0.15"))
 HOSTED_OUTPUT_USD_PER_MILLION = float(os.getenv("HOSTED_OUTPUT_USD_PER_MILLION", "0.60"))
 DIMENSIONS = ("demand_pain", "competition", "differentiation", "feasibility", "risk", "learning")
@@ -179,7 +182,8 @@ async def score(req: ScoreRequest):
     local_error = ""
     for attempt in range(2):
         try:
-            raw, usage = await local_completion(messages if attempt == 0 else build_messages(req, rubric, local_error))
+            async with _LOCAL_SCORING_SEMAPHORE:
+                raw, usage = await local_completion(messages if attempt == 0 else build_messages(req, rubric, local_error))
             result = parse_score(raw, allowed_ids)
             return ScoreResponse(dimension=req.dimension, score=result[0], confidence=result[1],
                                  evidence_ids=result[2], features=features, reason=result[3],

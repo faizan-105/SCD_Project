@@ -63,3 +63,34 @@ def test_local_only_mode_never_calls_hosted_fallback(monkeypatch):
         asyncio.run(main.score(request))
     assert error.value.status_code == 503
     assert "hosted fallback is disabled" in error.value.detail
+
+
+def test_local_scoring_respects_concurrency_limit(monkeypatch):
+    monkeypatch.setattr(main, "HOSTED_FALLBACK_ENABLED", False)
+    active = 0
+    peak_active = 0
+
+    async def fake_local_completion(_messages):
+        nonlocal active, peak_active
+        active += 1
+        peak_active = max(peak_active, active)
+        await asyncio.sleep(0.01)
+        active -= 1
+        return (json.dumps({"score": 4, "confidence": 0.8,
+                            "evidence_ids": ["card-1#c0"], "reason": "Limited sample."}), {})
+
+    monkeypatch.setattr(main, "local_completion", fake_local_completion)
+    request = main.ScoreRequest(
+        dimension="demand_pain", idea="A study planner for students",
+        evidence=[main.Evidence(evidence_id="card-1#c0", card_id="card-1",
+                                quote="Students report repeated planning problems.",
+                                source="github", url="https://github.com/example/study")],
+    )
+
+    async def run_parallel_requests():
+        monkeypatch.setattr(main, "_LOCAL_SCORING_SEMAPHORE", asyncio.Semaphore(2))
+        return await asyncio.gather(*(main.score(request) for _ in range(4)))
+
+    responses = asyncio.run(run_parallel_requests())
+    assert len(responses) == 4
+    assert peak_active == 2

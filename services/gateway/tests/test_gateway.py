@@ -1,3 +1,4 @@
+import asyncio
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
@@ -81,3 +82,30 @@ def test_local_only_mode_has_no_hosted_budget(monkeypatch):
 
     monkeypatch.setattr(gateway, "HOSTED_FALLBACK_ENABLED", True)
     assert gateway.estimated_hosted_fallback_cost(3) == 0.15
+
+
+def test_discovered_candidates_are_assessed_with_bounded_concurrency(monkeypatch):
+    monkeypatch.setattr(gateway, "DISCOVERY_CANDIDATE_CONCURRENCY", 1)
+    active = 0
+    peak_active = 0
+
+    async def fake_workflow(idea, _profile, _hours, **_kwargs):
+        nonlocal active, peak_active
+        active += 1
+        peak_active = max(peak_active, active)
+        await asyncio.sleep(0.01)
+        active -= 1
+        return {"run_id": f"run_{len(idea):012d}",
+                "verdict": {"verdict": "PIVOT", "score": 50}}
+
+    monkeypatch.setattr(gateway, "workflow", fake_workflow)
+    monkeypatch.setattr(gateway, "save_run", lambda _email, _profile, result, _idea: result)
+    profile = gateway.Profile(hours_per_week=10, weeks_available=12, team_size=1,
+                              compute="laptop", goal="course_project")
+    cards = [{"name": f"Education idea {i}", "quote": "Students need help.",
+              "card_id": f"card-{i}", "evidence_id": f"card-{i}#c0"} for i in range(3)]
+
+    result = asyncio.run(gateway.assess_discovered_cards("student@example.edu", profile, cards, "education"))
+    assert len(result["results"]) == 3
+    assert result["failed"] == 0
+    assert peak_active == 1

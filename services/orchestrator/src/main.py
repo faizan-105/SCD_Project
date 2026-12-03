@@ -27,6 +27,7 @@ SCORER_URL = os.getenv("SCORER_URL", "http://scorer:8000").rstrip("/")
 VERDICT_URL = os.getenv("VERDICT_URL", "http://verdict:8000").rstrip("/")
 AGENTOPS_URL = os.getenv("AGENTOPS_URL", "http://agentops:8000").rstrip("/")
 RUBRIC_SET_VERSION = os.getenv("RUBRIC_SET_VERSION", "rubrics-v3")
+SCORER_REQUEST_TIMEOUT_SECONDS = float(os.getenv("SCORER_REQUEST_TIMEOUT_SECONDS", "180"))
 app = FastAPI(title="M3 Workflow Orchestrator", version="1.0.0")
 
 
@@ -86,7 +87,9 @@ async def score_dimension(client: httpx.AsyncClient, run_id: str, step_id: int,
                 dimension, "started", dimension=dimension)
     payload = {"dimension": dimension, "agent_role": agent, "idea": idea,
                "evidence": evidence, "profile": profile}
-    response = await client.post(f"{SCORER_URL}/score", json=payload, timeout=120)
+    # Local Ollama requests are bounded by M10; allow queued parallel dimensions time to finish.
+    response = await client.post(f"{SCORER_URL}/score", json=payload,
+                                 timeout=SCORER_REQUEST_TIMEOUT_SECONDS)
     response.raise_for_status()
     scored = response.json()
     await trace(client, run_id, step_id, f"{agent}_agent", "llm_call", "score",
