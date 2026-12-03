@@ -137,29 +137,33 @@ async def validate(req: ValidateRequest):
                     str(retrieval_result), round((time.perf_counter() - start) * 1000),
                     retries=evidence_retries, cache_hit=bool(retrieval_result.get("cache_hit")))
 
+        source_count = len({row["card_id"] for row in evidence})
+        platform_count = len({row["source"] for row in evidence})
         scoring_profile = {**req.profile, "available_hours": req.available_hours,
                            "estimated_hours": req.estimated_hours, "goal": req.goal}
-        tasks = [score_dimension(client, run_id, i + 2, dimension, req.idea, evidence, scoring_profile)
-                 for i, dimension in enumerate(DIMENSIONS)]
-        outputs = await asyncio.gather(*tasks, return_exceptions=True)
         scores = {}
-        for dimension, output in zip(DIMENSIONS, outputs, strict=True):
-            if isinstance(output, Exception):
-                reason = f"Scorer failed or abstained: {type(output).__name__}"
-                if isinstance(output, httpx.HTTPStatusError):
-                    detail = output.response.text[:300].replace("\n", " ")
-                    reason = f"Scorer returned HTTP {output.response.status_code}: {detail}"
+        if source_count < 3 or platform_count < 2:
+            reason = (f"Insufficient independent evidence ({source_count} sources across "
+                      f"{platform_count} platforms); rubric scoring skipped.")
+            for index, dimension in enumerate(DIMENSIONS):
                 scores[dimension] = Score(0, 0, [], reason)
-                await trace(client, run_id, DIMENSIONS.index(dimension) + 2, f"{AGENT_FOR_DIMENSION[dimension]}_agent",
-                            "event", "score", dimension, "abstained", error=type(output).__name__)
-            else:
-                scores[dimension] = output
-
-        if not evidence:
-            source_count = platform_count = 0
+                await trace(client, run_id, index + 2, f"{AGENT_FOR_DIMENSION[dimension]}_agent",
+                            "event", "score", dimension, "skipped: evidence gate failed")
         else:
-            source_count = len({row["card_id"] for row in evidence})
-            platform_count = len({row["source"] for row in evidence})
+            tasks = [score_dimension(client, run_id, i + 2, dimension, req.idea, evidence, scoring_profile)
+                     for i, dimension in enumerate(DIMENSIONS)]
+            outputs = await asyncio.gather(*tasks, return_exceptions=True)
+            for dimension, output in zip(DIMENSIONS, outputs, strict=True):
+                if isinstance(output, Exception):
+                    reason = f"Scorer failed or abstained: {type(output).__name__}"
+                    if isinstance(output, httpx.HTTPStatusError):
+                        detail = output.response.text[:300].replace("\n", " ")
+                        reason = f"Scorer returned HTTP {output.response.status_code}: {detail}"
+                    scores[dimension] = Score(0, 0, [], reason)
+                    await trace(client, run_id, DIMENSIONS.index(dimension) + 2, f"{AGENT_FOR_DIMENSION[dimension]}_agent",
+                                "event", "score", dimension, "abstained", error=type(output).__name__)
+                else:
+                    scores[dimension] = output
         verdict_payload = {"goal": req.goal, "scores": {d: asdict(value) for d, value in scores.items()},
                            "source_count": source_count, "platforms": platform_count,
                            "estimated_hours": req.estimated_hours, "available_hours": req.available_hours,
