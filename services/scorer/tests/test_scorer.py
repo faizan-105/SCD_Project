@@ -23,6 +23,17 @@ def test_valid_output_must_cite_supplied_evidence():
         parse_score(raw, {"card_b#c0"})
 
 
+def test_wrapped_json_output_is_extracted_and_validated():
+    raw = """Here is the score:
+```json
+{"score":4,"confidence":0.8,"evidence_ids":["card_a#c0"],"reason":"The source describes a recurring problem."}
+```
+Explanation: only one source was supplied.
+"""
+    result = parse_score(raw, {"card_a#c0"})
+    assert result == (4.0, 0.8, ["card_a#c0"], "The source describes a recurring problem.", False)
+
+
 def test_missing_citations_cause_abstention():
     raw = json.dumps({"score": None, "confidence": 0, "evidence_ids": [], "reason": "No support."})
     assert parse_score(raw, set())[-1] is True
