@@ -24,6 +24,14 @@ Keep credentials in the ignored project `.env` file. Add valid GitHub and Produc
 docker compose run --build --rm ingestion
 ```
 
+For a quick local UI seed batch before the full collection, pass the script and its arguments explicitly because the Compose service defines a default command:
+
+```powershell
+docker compose run --rm ingestion python ingest_public.py --max-items 25
+```
+
+This bounded run collects from Hacker News and GitHub without requiring extra credentials. Product Hunt is included only when its token is configured and `PRODUCT_HUNT_ENABLED=true`.
+
 Save the per-source added/duplicate/error counts. Sign in to the UI and capture `GET /evidence/stats` through `http://localhost:8000/docs` for the retained card counts and date range. Keep the ingested snapshot in the ignored `data/` directory.
 
 ## 3. Review retrieval quality
