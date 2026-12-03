@@ -243,8 +243,20 @@ async def assess_discovered_cards(email: str, profile: Profile, cards: list[dict
 
     results = await asyncio.gather(*(bounded_assess(card) for card in cards), return_exceptions=True)
     found = [result for result in results if isinstance(result, dict)]
+    failures = []
+    for card, result in zip(cards, results, strict=True):
+        if not isinstance(result, Exception):
+            continue
+        if isinstance(result, httpx.HTTPStatusError):
+            detail = f"HTTP {result.response.status_code}: {result.response.text[:300]}"
+        elif isinstance(result, HTTPException):
+            detail = f"HTTP {result.status_code}: {result.detail}"
+        else:
+            detail = f"{type(result).__name__}: {str(result)[:200]}"
+        failures.append({"name": card.get("name", "Candidate"), "error": detail})
     found.sort(key=lambda row: (row["verdict"]["verdict"] == "GO", row["verdict"]["score"]), reverse=True)
-    return {"query": query, "results": found, "failed": len(results) - len(found)}
+    return {"query": query, "matched": len(cards), "results": found,
+            "failed": len(failures), "failed_assessments": failures}
 
 
 async def record_budget_decision(request_id: str, decision: str, candidate_count: int, max_cost_usd: float):

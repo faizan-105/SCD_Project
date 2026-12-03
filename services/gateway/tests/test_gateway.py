@@ -109,3 +109,20 @@ def test_discovered_candidates_are_assessed_with_bounded_concurrency(monkeypatch
     assert len(result["results"]) == 3
     assert result["failed"] == 0
     assert peak_active == 1
+
+
+def test_discover_reports_matched_cards_when_assessments_fail(monkeypatch):
+    async def failed_workflow(*_args, **_kwargs):
+        raise HTTPException(status_code=502, detail="orchestrator unavailable")
+
+    monkeypatch.setattr(gateway, "workflow", failed_workflow)
+    profile = gateway.Profile(hours_per_week=10, weeks_available=12, team_size=1,
+                              compute="laptop", goal="course_project")
+    cards = [{"name": "Education idea", "quote": "Students need help.",
+              "card_id": f"card-{i}", "evidence_id": f"card-{i}#c0"} for i in range(2)]
+
+    result = asyncio.run(gateway.assess_discovered_cards("student@example.edu", profile, cards, "education"))
+    assert result["matched"] == 2
+    assert result["results"] == []
+    assert result["failed"] == 2
+    assert result["failed_assessments"][0]["error"] == "HTTP 502: orchestrator unavailable"
