@@ -31,6 +31,8 @@ jobs:
       - name: Test ingestion transforms
         working-directory: jobs/ingestion
         run: python -m pytest tests -q
+      - name: Test fine-tuning evaluator
+        run: python -m pytest jobs/finetuning/tests -q
       - name: Test scoring schemas and rubrics
         working-directory: services/scorer
         run: python -m pytest tests -q

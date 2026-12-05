@@ -31,7 +31,7 @@ python -m pip install -r jobs/finetuning/requirements.txt
 python jobs/finetuning/prepare_dataset.py path\to\curated_examples.csv
 ```
 
-This creates `jobs/finetuning/data/idea_train.jsonl`, `idea_eval.jsonl`, `dataset_summary.json`, and LLaMA Factory's `dataset_info.json`. The examples include the same system rubric and user prompt structure used by M10. The default requires 300 total labeled rows, at least 240 training rows, and at least 60 reviewed evaluation rows; repeated rows for a held-out idea are never put in training. The pinned recipe uses Qwen2.5-1.5B-Instruct and 4-bit LoRA/QLoRA. Run it in a supported LLaMA Factory v0.9.5 environment from the repository root:
+This creates `jobs/finetuning/data/idea_train.jsonl`, `idea_eval.jsonl`, `dataset_summary.json`, and LLaMA Factory's `dataset_info.json`. The examples include the same system rubric and user prompt structure used by M10. The default requires 300 total labeled rows, at least 240 training rows, and at least 60 reviewed evaluation rows; repeated rows for a held-out idea are never put in training. The splitter also refuses to hold out the last example of any observed dimension/score label, keeping each observed label represented in training. The pinned recipe uses Qwen2.5-1.5B-Instruct and 4-bit LoRA/QLoRA. Run it in a supported LLaMA Factory v0.9.5 environment from the repository root:
 
 ```powershell
 llamafactory-cli train jobs/finetuning/qwen2_5_1_5b_lora.yaml

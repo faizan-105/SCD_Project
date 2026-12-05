@@ -17,6 +17,7 @@ pipeline {
         sh 'cd services/knowledge && python -m pytest tests -q'
         sh 'python -m compileall -q services/analyst services/ideation'
         sh 'cd services/agentops && python -m pytest tests -q'
+        sh 'python -m pytest jobs/finetuning/tests -q'
         sh 'cd services/scorer && python -m pytest tests -q'
         sh 'cd services/critic && python -m pytest tests -q'
         sh 'cd services/ideation && python -m pytest tests -q'
