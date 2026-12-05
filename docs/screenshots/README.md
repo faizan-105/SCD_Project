@@ -17,7 +17,7 @@ Save original screenshots in this directory. Use the filenames below and add the
 | `11-verdict-challenge-whatif.png` | Verdict card, evidence links, challenge result, and version 2 | `The verdict exposes its evidence and challenge review, then records an applied what-if as version 2.` |
 | `12-insufficient-evidence.png` | An input that produces INSUFFICIENT_EVIDENCE with missing gate reasons | `The system abstained and identified the missing evidence required for a verdict.` |
 | `13-trace-dashboard-drift.png` | Agent trace, AgenticOps dashboard, and drift report | `AgenticOps shows the validation trace, aggregate metrics, and the drift window sample requirement.` |
-| `14-retrieval-evaluation.png` | Retrieval results and reviewed Recall@5/MRR output | `M6 retrieval quality was measured on the team's hand-labeled query set.` |
+| `14-retrieval-evaluation.png` | Retrieval results and reviewed Recall@5/MRR output | `The corpus-specific M6 pilot measured Recall@5 0.9000 and MRR@5 0.8167.` |
 | `15-finetuning-comparison.png` | Base, fine-tuned, and hosted model comparison table | `The scoring models were compared on the same hand-checked test examples.` |
 
 Before submission, confirm every file exists, its caption matches the observed state, and no screenshot exposes credentials. The report body is limited to 10 pages; place the screenshots after the report body as the assignment specifies.

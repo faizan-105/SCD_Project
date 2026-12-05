@@ -168,6 +168,12 @@ The following two screenshots show the other independently assessed Discover can
 
 The capture shows the validation's ten-step trace, one recorded run, zero recorded cost, and zero errors. The drift panel reports empty dimensions and a minimum of ten samples per window; this is insufficient data for a drift evaluation.
 
+### 14. Retrieval evaluation
+
+![20-query hybrid retrieval pilot showing Recall at 5 of 0.90 and MRR at 5 of 0.8167.](../screenshots/14-retrieval-evaluation.png)
+
+The corpus-specific pilot measured Recall@5 0.9000 and MRR@5 0.8167; see the full JSON output for all per-query results and the two misses.
+
 ### Validate smoke run
 
 ![A user-submitted student assignment tool idea is validated and abstains because its retrieved evidence is from one platform.](../screenshots/validate-insufficient-evidence.png)
