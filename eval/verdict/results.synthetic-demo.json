@@ -1,0 +1,567 @@
+{
+  "report_type": "SYNTHETIC M11 LOGIC DEMONSTRATION; NOT REAL STUDENT RESEARCH OR MODEL ACCURACY",
+  "cases": 20,
+  "fictional_responses": 100,
+  "demo_reference_counts": {
+    "INSUFFICIENT_EVIDENCE": 5,
+    "NO-GO": 5,
+    "PIVOT": 5,
+    "GO": 5
+  },
+  "verdict_counts": {
+    "INSUFFICIENT_EVIDENCE": 5,
+    "NO-GO": 5,
+    "PIVOT": 5,
+    "GO": 5
+  },
+  "m11_versions": {
+    "engine": "m11@v1",
+    "weights": "course_project@v1",
+    "rubrics": "v3"
+  },
+  "branch_alignment_count": 20,
+  "accuracy": null,
+  "note": "All response text, rubric scores, and reference classes are generated fixtures. Branch alignment checks only that the chosen inputs exercise intended deterministic paths; it is not accuracy or validation.",
+  "results": [
+    {
+      "case_id": "SYNTH-RW-01",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "INSUFFICIENT_EVIDENCE",
+      "m11_verdict": "INSUFFICIENT_EVIDENCE",
+      "demo_branch_match": true,
+      "score": 82.5,
+      "confidence": 0.62,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": false,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 32h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-02",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "NO-GO",
+      "m11_verdict": "NO-GO",
+      "demo_branch_match": true,
+      "score": 40.0,
+      "confidence": 0.74,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": true,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 40h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-03",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "PIVOT",
+      "m11_verdict": "PIVOT",
+      "demo_branch_match": true,
+      "score": 67.0,
+      "confidence": 0.74,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": true,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 40h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-04",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "GO",
+      "m11_verdict": "GO",
+      "demo_branch_match": true,
+      "score": 82.5,
+      "confidence": 0.74,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": true,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 32h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-05",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "INSUFFICIENT_EVIDENCE",
+      "m11_verdict": "INSUFFICIENT_EVIDENCE",
+      "demo_branch_match": true,
+      "score": 82.5,
+      "confidence": 0.62,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": false,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 32h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-06",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "PIVOT",
+      "m11_verdict": "PIVOT",
+      "demo_branch_match": true,
+      "score": 67.0,
+      "confidence": 0.74,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": true,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 40h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-07",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "NO-GO",
+      "m11_verdict": "NO-GO",
+      "demo_branch_match": true,
+      "score": 40.0,
+      "confidence": 0.74,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": true,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 40h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-08",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "INSUFFICIENT_EVIDENCE",
+      "m11_verdict": "INSUFFICIENT_EVIDENCE",
+      "demo_branch_match": true,
+      "score": 82.5,
+      "confidence": 0.62,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": false,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 32h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-09",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "NO-GO",
+      "m11_verdict": "NO-GO",
+      "demo_branch_match": true,
+      "score": 40.0,
+      "confidence": 0.74,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": true,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 40h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-10",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "GO",
+      "m11_verdict": "GO",
+      "demo_branch_match": true,
+      "score": 82.5,
+      "confidence": 0.74,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": true,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 32h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-11",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "PIVOT",
+      "m11_verdict": "PIVOT",
+      "demo_branch_match": true,
+      "score": 67.0,
+      "confidence": 0.74,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": true,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 40h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-12",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "GO",
+      "m11_verdict": "GO",
+      "demo_branch_match": true,
+      "score": 82.5,
+      "confidence": 0.74,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": true,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 32h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-13",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "GO",
+      "m11_verdict": "GO",
+      "demo_branch_match": true,
+      "score": 82.5,
+      "confidence": 0.74,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": true,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 32h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-14",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "INSUFFICIENT_EVIDENCE",
+      "m11_verdict": "INSUFFICIENT_EVIDENCE",
+      "demo_branch_match": true,
+      "score": 82.5,
+      "confidence": 0.62,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": false,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 32h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-15",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "PIVOT",
+      "m11_verdict": "PIVOT",
+      "demo_branch_match": true,
+      "score": 67.0,
+      "confidence": 0.74,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": true,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 40h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-16",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "NO-GO",
+      "m11_verdict": "NO-GO",
+      "demo_branch_match": true,
+      "score": 40.0,
+      "confidence": 0.74,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": true,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 40h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-17",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "NO-GO",
+      "m11_verdict": "NO-GO",
+      "demo_branch_match": true,
+      "score": 40.0,
+      "confidence": 0.74,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": true,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 40h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-18",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "PIVOT",
+      "m11_verdict": "PIVOT",
+      "demo_branch_match": true,
+      "score": 67.0,
+      "confidence": 0.74,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": true,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 40h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-19",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "GO",
+      "m11_verdict": "GO",
+      "demo_branch_match": true,
+      "score": 82.5,
+      "confidence": 0.74,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": true,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 32h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    },
+    {
+      "case_id": "SYNTH-RW-20",
+      "fictional_response_count": 5,
+      "ai_demo_reference_verdict": "INSUFFICIENT_EVIDENCE",
+      "m11_verdict": "INSUFFICIENT_EVIDENCE",
+      "demo_branch_match": true,
+      "score": 82.5,
+      "confidence": 0.62,
+      "stability": "STABLE",
+      "gates": {
+        "evidence": false,
+        "feasibility": true,
+        "risk": true,
+        "duplicate": true,
+        "details": {
+          "evidence": "at least 3 independent sources across 2+ platforms required",
+          "feasibility": "estimated 32h; available 80h",
+          "risk": "no legal or safety blocker reported",
+          "duplicate": "no same-user duplicate reported"
+        }
+      },
+      "versions": {
+        "engine": "m11@v1",
+        "weights": "course_project@v1",
+        "rubrics": "v3"
+      }
+    }
+  ]
+}

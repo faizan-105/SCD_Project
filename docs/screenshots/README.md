@@ -4,12 +4,12 @@ Save original screenshots in this directory. Use the filenames below and add the
 
 | File | Capture | Caption to use in report |
 |---|---|---|
-| `01-protected-main-pr.png` | GitHub main branch protection and a pull request with required checks | `Protected main requires the configured checks and a teammate review before merge.` |
-| `02-merge-conflict-pr.png` | The intentional merge-conflict pull request and its resolution | `The team resolved the planned merge conflict in a reviewed pull request.` |
+| `01-protected-main-pr.png` | Active `main` ruleset requiring a pull request, one approval, quality, and all 12 Docker checks | `The active main ruleset requires a pull request, one approval, the quality check, and all 12 Docker checks.` |
+| `02-merge-conflict-pr.png` | Not captured; the team confirmed no merge-conflict PR exists | Do not claim a conflict was resolved. Omit this screenshot unless the team completes a real conflict-resolution PR. |
 | `03-github-actions-green.png` | Successful GitHub Actions checks | `GitHub Actions completed the required checks successfully.` |
-| `04-github-actions-failing.png` | A real failing GitHub Actions run | `GitHub Actions blocked this change after a required check failed.` |
-| `05-jenkins-green.png` | Successful Jenkins delivery/evaluation run | `Jenkins completed the configured delivery stages successfully.` |
-| `06-jenkins-failing.png` | A real failing Jenkins run | `Jenkins stopped promotion after the failing stage.` |
+| `04-github-actions-failing.png` | PR check run #2; all 12 Docker matrix jobs failed because `aquasecurity/trivy-action@0.24.0` could not be resolved; quality passed | `This earlier CI run failed because the pinned Trivy action version could not be resolved; the quality job passed. The action reference was corrected before the successful run.` |
+| `05-jenkins-green.png` | Successful Jenkins feature-branch checks and local image build | `Jenkins passed the checks and built all 12 local images; main-only push, deployment, smoke, and nightly stages were skipped on this feature branch.` |
+| `06-jenkins-failing.png` | Jenkins multibranch build #2, failed during Build and tag; its console log reports `scripts/build_images.sh: Permission denied` (exit 126) | `Jenkins build #2 passed Checks but failed at Build and tag because the image script lacked execute permission; promotion stages were skipped.` |
 | `07-kubernetes-pods.png` | `kubectl get pods -n idea-validator` showing the deployed workloads ready | `All required project workloads reached Ready state in Minikube.` |
 | `08-rollout-rollback.png` | A deployment rollout followed by a rollback | `The team demonstrated a rollout and restored the previous version with rollback.` |
 | `09-network-policy.png` | External request blocked from a non-M5 pod and successful from M5 | `The cluster policy blocked external egress outside M5 and allowed the M5 request.` |

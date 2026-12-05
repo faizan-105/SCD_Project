@@ -1,10 +1,12 @@
 # Contribution table
 
-Complete and sign together. Keep this aligned with reviewed pull requests and Git history.
 
-| Area | Member 1 (name, roll no.) | Member 2 (name, roll no.) |
+
+| Area | Faizan Ahmed (24I-3145) | Abdul Mueed (24I-3084) |
 |---|---|---|
-| Modules owned | TBD | TBD |
-| Pull requests authored / reviewed | TBD | TBD |
-| Approximate hours | TBD | TBD |
-| Signature | TBD | TBD |
+| Overall contribution share (team-declared) | 50% | 50% |
+| Pull requests authored / reviewed | Repository Git history currently records commits under Faizan Ahmed; reconcile PR authorship and Abdul's work together | Repository Git history currently records commits under Faizan Ahmed; reconcile PR authorship and Abdul's work together |
+| Approximate hours | Around 30 hours (50% of approximately 60 team hours) | Around 30 hours (50% of approximately 60 team hours) |
+| Signature | __________________ | __________________ |
+
+The team reports approximately 60 aggregate project hours, split equally at approximately 30 hours per member. Signature cells are intentionally left blank for Faizan and Abdul to sign themselves. Equal contribution does not imply equal commit counts; retain actual Git authorship and review history.

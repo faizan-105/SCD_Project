@@ -38,3 +38,4 @@ spec:
                 name: m11-evaluation-cases
                 items:
                   - {key: cases.jsonl, path: cases.jsonl}
+                  - {key: baseline.json, path: baseline.json}

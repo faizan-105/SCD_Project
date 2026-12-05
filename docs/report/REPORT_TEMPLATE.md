@@ -1,16 +1,16 @@
 # Idea Generator with Go / No-Go
 
 **CS4032 Software Construction and Development — Semester Project**<br>
-**Team:** Pending confirmation of both names and roll numbers<br>
-**Date:** Pending team confirmation
+**Team:** Faizan Ahmed (24I-3145) and Abdul Mueed (24I-3084)<br>
+**Date:** 6 December 2026
 
-**Working draft — not submission-ready.** Team details, verdict evaluation, CI/Jenkins evidence, and remaining screenshots must be completed before submission.
+**Working draft — not submission-ready.** The M11 branch demonstration is synthetic, not human-labeled verdict evaluation or accuracy. The team reports approximately 60 project hours, split at approximately 30 hours each; participant names and IDs are listed in the contribution sheet and signature fields are left blank for manual signatures. The updated PDF was rendered and checked; the team has reviewed and approved its contents. Screenshot 02 is unavailable because no merge-conflict PR occurred. GitHub Actions and Jenkins feature-branch CI passed; Minikube was deployed separately, while Jenkins main-branch push/deploy was not run. See [`CONTRIBUTIONS.md`](../CONTRIBUTIONS.md).
 
 ## 1. Summary and scope
 
 This project is a student-facing idea discovery and validation system. It gathers public product and project signals, retrieves cited cards, asks a local rubric scorer to assess six dimensions, and uses a deterministic verdict engine for GO, PIVOT, NO-GO, or INSUFFICIENT EVIDENCE. Profiles affect feasibility and goal-specific weights. The repository contains an implementation of the service stack, local Compose setup, Kubernetes manifests, CI/CD configuration, ingestion and fine-tuning workflows, and this report draft.
 
-The production scoring path is configured for local Ollama. Hosted fallback is opt-in and disabled by default; M10 and M5 both block hosted calls unless explicitly enabled. The team prepared a 300-row labeled set, fine-tuned Qwen2.5-1.5B-Instruct on Kaggle GPUs, and evaluated base and fine-tuned models on the same 60 held-out rows. Fine-tuning achieved 98.3% score coverage but weak accuracy, and one output failed score-schema validation; the baseline abstained on every held-out row. Retrieval, Minikube and UI evidence are recorded elsewhere in this report. Hosted evaluation was intentionally omitted to preserve zero cost; CI, report review and team signatures remain pending. See `docs/IMPLEMENTATION_STATUS.md` for the module-by-module record.
+The production scoring path is configured for local Ollama. Hosted fallback is opt-in and disabled by default; M10 and M5 both block hosted calls unless explicitly enabled. The team prepared a 300-row labeled set, fine-tuned Qwen2.5-1.5B-Instruct on Kaggle GPUs, and evaluated base and fine-tuned models on the same 60 held-out rows. Fine-tuning achieved 98.3% score coverage but weak accuracy, and one output failed score-schema validation; the baseline abstained on every held-out row. Retrieval, Minikube and UI evidence are recorded elsewhere in this report. Hosted evaluation was intentionally omitted to preserve zero cost; report/PDF review and confirmation of the required signature format remain. See `docs/IMPLEMENTATION_STATUS.md` for the module-by-module record.
 
 ## 2. Architecture and modules
 
@@ -32,7 +32,7 @@ flowchart LR
   L --> R[(M5 Redis cache)]
 ```
 
-The browser calls only M1. M4 source collection and hosted scorer fallback use M5 for outbound API calls. M6 stores source-linked cards and provides optional hybrid Ollama embedding retrieval with FTS5 fallback and local reranking. M3 retrieves evidence and checks the deterministic source/platform gate first; only sufficient evidence proceeds to six parallel rubric calls, then scores go to M11. M11 computes the verdict from fixed configuration; model output never decides the verdict. M13 records run traces and enforces per-run step, token, page, and cost limits. A Minikube smoke test confirmed gateway external HTTPS was blocked while M5 reached GitHub; broader policy verification remains pending.
+The browser calls only M1. M4 source collection and hosted scorer fallback use M5 for outbound API calls. M6 stores source-linked cards and provides optional hybrid Ollama embedding retrieval with FTS5 fallback and local reranking. M3 retrieves evidence and checks the deterministic source/platform gate first; only sufficient evidence proceeds to six parallel rubric calls, then scores go to M11. M11 computes the verdict from fixed configuration; model output never decides the verdict. M13 records run traces and enforces per-run step, token, page, and cost limits. A Minikube smoke test confirmed gateway external HTTPS was blocked while M5 reached GitHub; this verifies those two egress paths only.
 
 | Module | Responsibility | Container / Kubernetes object | Evidence |
 |---|---|---|---|
@@ -45,16 +45,20 @@ The browser calls only M1. M4 source collection and hosted scorer fallback use M
 | M7 | Niche clusters, six-month dated-card trend labels (25% change; 20-card saturation proxy), evidence-linked gaps | `analyst` Deployment | Runtime available; measured niche coverage and trend-quality review remain pending |
 | M8 | Up to three Ollama hypothesis/gap-analysis/skeptic rounds, M12 local semantic evidence filter with lexical fallback, cited template fallback | `ideation` Deployment | Round-limit/citation/revision checks added to CI/Jenkins; local-model run and debate/rejection evaluation pending |
 | M9/M10 | Six rubric dimensions mapped to four specialist roles; bounded-concurrency Ollama scorer and opt-in hosted fallback (disabled by default) | `scorer` Deployment | Revised 60-row Kaggle comparison in Section 5; accuracy remains weak; hosted comparison omitted to preserve zero cost |
-| M11 | Gates, goal weights, thresholds, confidence, sensitivity, what-if | `verdict` Deployment and ConfigMap | Engine unit tests exist; labeled before/after evaluation and confusion matrices have not been run |
+| M11 | Gates, goal weights, thresholds, confidence, sensitivity, what-if | `verdict` Deployment and ConfigMap | Nine verdict unit tests passed locally. A 20-case synthetic logic demo exercised all four branches with 20/20 intended-branch matches; it includes 100 generated fictional responses and reports no accuracy. Human-labeled evaluation remains unavailable. |
 | M12 | Input rail, evidence-ID validation, Ollama entailment review with a 0.75 confidence floor, and a reported lexical fallback | `critic` Deployment | Challenge/what-if path captured in screenshot 11; injection and semantic-accuracy evaluation remain pending |
 | M13 | Trace store, replay, budgets, approval metrics, drift endpoint | `agentops` Deployment | Dashboard/trace captured in screenshot 13 (1 run, 10 steps, $0, 0 errors); approval-path and sufficient-sample drift evaluations pending |
-| M14 | Compose, Kubernetes manifests, GitHub Actions, Jenkins delivery | `docker-compose.yml`, `k8s/`, workflows, `Jenkinsfile` | Minikube readiness, rollout/rollback and egress smoke checks captured in screenshots 07–09; GitHub Actions/Jenkins evidence remains pending |
+| M14 | Compose, Kubernetes manifests, GitHub Actions, Jenkins delivery | `docker-compose.yml`, `k8s/`, workflows, `Jenkinsfile` | Active `main` ruleset requires a pull request, one approval, quality, and all 12 Docker checks (screenshot 01); all 13 PR checks passed and PR #1 was merged (screenshot 03); Jenkins build #3 passed checks and built/tagged all 12 local images on `docs/finalization-runbook` (screenshot 05); main-only push/deploy/smoke stages were skipped |
 
 ## 3. Verdict design and evaluation
 
 M11 reads `config/verdict.yaml` (`m11@v1`). It checks evidence coverage (at least three independent cards on two platforms), available build hours, legal/safety blocker, and duplicate status before considering the weighted score. A duplicate can pass when differentiation is at least 3. The configured GO threshold is 70, NO-GO threshold is 50, first-five-dimension floor is 1.5, and minimum confidence is 0.5. Preset weights are Startup `25/20/20/15/15/5`, Portfolio `15/15/15/25/10/20`, and Course Project `10/10/15/35/10/20`, ordered as demand, competition, differentiation, feasibility, risk, learning.
 
-The engine reports confidence, weakest dimension, sensitivity, and what-if candidates. Accepted challenge objections lower the relevant score by 0.5 each up to 1.0 and lower confidence. The six dimension rubrics live under `services/scorer/rubrics/`; inspect their current anchors and version tags before final submission. These initial thresholds and weights are design defaults, not empirically tuned values. The verdict before/after labeled evaluation has not been run because a team-reviewed labeled case set and accepted tuning results are not yet available. Do not infer verdict accuracy from the scorer's fine-tuning evaluation.
+The engine reports confidence, weakest dimension, sensitivity, and what-if candidates. Accepted challenge objections lower the relevant score by 0.5 each up to 1.0 and lower confidence. The six dimension rubrics live under `services/scorer/rubrics/`. These initial thresholds and weights are design defaults, not empirically tuned values.
+
+**Synthetic branch demonstration (2026-12-06):** Twenty cases were sent through the running M11 endpoint using `m11@v1`, `course_project@v1`, and rubric `v3`. Five fixture inputs targeted each verdict class. The engine returned five GO, five PIVOT, five NO-GO, and five INSUFFICIENT_EVIDENCE results; all 20 matched the intended fixture branch. The inputs include 100 AI-generated fictional student-like responses, marked `RANDOM/SYNTHETIC — NOT A REAL STUDENT QUOTE`. Neither these strings nor the hand-set reference classes are observations or human labels. The result checks deterministic branch behavior only; accuracy is deliberately null. Full per-case output is [`results.synthetic-demo.json`](../../eval/verdict/results.synthetic-demo.json), and the generation method and caveats are documented in [`SYNTHETIC_DEMO_REPORT.md`](../../eval/verdict/SYNTHETIC_DEMO_REPORT.md).
+
+**Human-labeled evaluation:** Not run. The required reviewed ground-truth labels and a meaningful before/after configuration are unavailable. `cases.jsonl` remains empty. The synthetic outputs must not be copied into that file or used to populate the human confusion matrix below. Do not infer verdict accuracy from the scorer's fine-tuning evaluation.
 
 **Before tuning confusion matrix**
 
@@ -65,14 +69,14 @@ The engine reports confidence, weakest dimension, sensitivity, and what-if candi
 | NO-GO | N/A | N/A | N/A | N/A |
 | INSUFFICIENT | N/A | N/A | N/A | N/A |
 
-**After tuning confusion matrix:** Not available; no labeled verdict-tuning run has been completed.
+**After tuning confusion matrix:** Not available; no human-labeled verdict-tuning run has been completed.
 
 | Metric | Before | After |
 |---|---:|---:|
 | Agreement | N/A | N/A |
 | False GO on human NO-GO | N/A | N/A |
 
-**Worked example:** Pending a team-reviewed run with actual retrieved evidence. Use the same concrete run for gates, scores, evidence IDs, weighted total, confidence, sensitivity, and what-if so the example can be reproduced.
+**Worked example (synthetic logic fixture, not validation):** Case `SYNTH-RW-04` uses the fictional idea “Break large assignments into editable milestone checklists.” Its fixture passes the evidence gate with three supplied source IDs (`E1`–`E3`) across three declared platforms, estimates 32 build hours against 80 available team hours, and sets legal/safety blocker and duplicate flags to false. The illustrative rubric scores are demand 4.0, competition 3.5, differentiation 4.0, feasibility 4.5, risk 4.0, and learning 4.0. Applying the configured Course Project weights (10%, 10%, 15%, 35%, 10%, 20%) yields 82.5/100; the saved M11 output is `GO`, confidence 0.74, `STABLE`. These inputs and score-to-verdict outcome were generated for branch coverage; source citations do not substantiate the synthetic student responses or rubric scores. The saved demo result does not include sensitivity or what-if output, so neither is claimed here. See the full input/output in `eval/verdict/cases.synthetic-demo.jsonl` and `eval/verdict/results.synthetic-demo.json`.
 
 ## 4. Knowledge base and retrieval
 
@@ -106,21 +110,53 @@ Per-split label counts are in [`label_distribution.csv`](../../eval/finetuning/l
 
 ## 6. AgenticOps
 
-M13 stores JSONL records by run ID and exposes trace and recorded-tool replay endpoints. It enforces configured per-run caps for tokens, pages, steps, and cost. When hosted fallback is enabled, before Discover scoring starts M1 shows the matched candidates and total worst-case hosted fallback cap when it exceeds the approval threshold; the user can approve or decline, and the 15-minute decision is recorded in M13. Hosted fallback is disabled by default, so the default local-only run has no hosted API cost or approval prompt. The gateway exposes aggregate metrics and a two-window score drift endpoint; drift abstains when either window has too few samples. A run that reaches any cap stops; it does not resume mid-run. Capture approval/decline counts and the cost display only when testing the explicitly enabled hosted path.
+M13 stores JSONL records by run ID and exposes trace and recorded-tool replay endpoints. It enforces configured per-run caps for tokens, pages, steps, and cost. When hosted fallback is enabled, before Discover scoring starts M1 shows the matched candidates and total worst-case hosted fallback cap when it exceeds the approval threshold; the user can approve or decline, and the 15-minute decision is recorded in M13. Hosted fallback is disabled by default, so the default local-only run has no hosted API cost or approval prompt. The gateway exposes aggregate metrics and a two-window score drift endpoint; drift abstains when either window has too few samples. A run that reaches any cap stops; it does not resume mid-run. The hosted approval path was not exercised in the evidence collected for this report.
 
 ## 7. Platform and delivery
 
-On 2026-12-01, the Docker Desktop Compose stack was built and started with 12 services. The gateway readiness endpoint returned `ready`; PostgreSQL, Redis, knowledge, and verdict reported healthy. Redis runs as its non-root UID because the image entrypoint could not switch users after all capabilities were dropped. The host Ollama service listed `llama3.2:3b` and `nomic-embed-text:latest`; a successful listing confirms availability, not model quality or latency. On 2026-12-05, Python `compileall`, Kubernetes Kustomize rendering, and YAML parsing for 20 manifests passed. Four focused fine-tuning tests also passed locally; the full service test suites and GitHub Actions have not yet been run. The project persists Compose data under the repository's ignored `data/` directory. Capture the service table and gateway UI in the screenshot appendix.
+On 2026-12-01, the Docker Desktop Compose stack was built and started with 12 services. The gateway readiness endpoint returned `ready`; PostgreSQL, Redis, knowledge, and verdict reported healthy. Redis runs as its non-root UID because the image entrypoint could not switch users after all capabilities were dropped. The host Ollama service listed `llama3.2:3b` and `nomic-embed-text:latest`; a successful listing confirms availability, not model quality or latency. On 2026-12-05, Python `compileall`, Kubernetes Kustomize rendering, and YAML parsing for 20 manifests passed. Nine verdict tests and four fine-tuning tests passed locally. GitHub Actions completed all 13 pull-request checks successfully: the quality job and all 12 Docker build-and-scan matrix jobs (screenshot 03). The active main ruleset requires one pull-request approval and all 13 checks (screenshot 01). On 2026-12-06, Jenkins build #3 checked out `dbd5757`, passed its configured test/compile checks (42 tests across the logged suites), and built/tagged all 12 local images; feature-branch conditions correctly skipped Push, Deploy, Smoke, and nightly evaluation (screenshot 05). The broader suite has therefore passed in Jenkins, although it has not completed locally on the host because the tool-layer's FastAPI and Redis dependencies are not installed there. The project persists Compose data under the repository's ignored `data/` directory.
 
-On 2026-12-05, the existing Minikube profile was restarted with Calico and metrics-server; all 12 project pods in `idea-validator` reached `1/1 Running`. The pod state is captured in screenshot 07. An analyst deployment restart and rollback both completed successfully, and the deployment returned to 1/1 available (screenshot 08). On 2026-12-05, Calico NetworkPolicy enforcement was smoke-checked: a gateway request to example.com failed with `URLError`, while M5 reached the GitHub API with HTTP 200 (screenshot 09). A low-activity `kubectl top` snapshot showed 2–11m CPU and 3–68Mi memory per project container (58m CPU and 586Mi combined); the Minikube node showed 430m CPU (3%) and 3612Mi memory (46%). This single snapshot is not a peak-load or capacity evaluation. GitHub Actions and Jenkins runs and protected-main configuration remain pending. Fill this section from the team's actual cluster and CI runs, including the resource request/limit rationale; do not infer those results from the manifests.
+On 2026-12-05, the existing Minikube profile was restarted with Calico and metrics-server; all 12 project pods in `idea-validator` reached `1/1 Running`. The pod state is captured in screenshot 07. An analyst deployment restart and rollback both completed successfully, and the deployment returned to 1/1 available (screenshot 08). On 2026-12-05, Calico NetworkPolicy enforcement was smoke-checked: a gateway request to example.com failed with `URLError`, while M5 reached the GitHub API with HTTP 200 (screenshot 09). A low-activity `kubectl top` snapshot showed 2–11m CPU and 3–68Mi memory per project container (58m CPU and 586Mi combined); the Minikube node showed 430m CPU (3%) and 3612Mi memory (46%). This single snapshot is not a peak-load or capacity evaluation. GitHub Actions checks passed and the active main ruleset is captured in screenshots 01 and 03. Jenkins build #3 passed on the feature branch and built all 12 local images (screenshot 05); it did not push images or deploy to Kubernetes because those stages are restricted to `main`. A main-branch Jenkins delivery run, peak-load evaluation, and resource request/limit rationale remain to be completed; do not infer those results from the manifests.
 
 ## 8. Known limits and next steps
 
-Known limits in the current repository include FTS5 fallback when no embedding model is configured, heuristic niche analysis, an M8 debate capped at three rounds, model-dependent M12 support judgments with an explicitly marked lexical fallback, weak fine-tuned score accuracy and zero baseline score coverage on the 60-row evaluation, one fine-tuned schema-invalid output, no hosted-model comparison, no mid-run budget resume after a cap stops a workflow, and no recorded-window drift evidence. The source corpus remains below the required volume and source count; verdict-label evaluation, CI, protected-main configuration, Jenkins evidence, final PDF and team contribution signatures remain outstanding. Next steps are to capture the missing required screenshots, complete CI/report review and package the final deliverables.
+Known limits in the current repository include FTS5 fallback when no embedding model is configured, heuristic niche analysis, an M8 debate capped at three rounds, model-dependent M12 support judgments with an explicitly marked lexical fallback, weak fine-tuned score accuracy and zero baseline score coverage on the 60-row evaluation, one fine-tuned schema-invalid output, no hosted-model comparison, no mid-run budget resume after a cap stops a workflow, and no recorded-window drift evidence. The source corpus remains below the required volume and source count; a human-labeled M11 evaluation, a main-branch Jenkins push/deploy run, and final report/PDF review remain outstanding. Approximately 60 team hours (~30 each) are recorded in the contribution sheet. Screenshot 02 is absent because no merge-conflict PR was performed. The feature-branch Jenkins run and synthetic M11 branch demonstration are complete.
 
 ## Screenshots and captions
 
 Capture and caption the required evidence using [the screenshot checklist](../screenshots/README.md). Insert the actual screenshots after the 10-page report body, as required by the assignment.
+
+### 01. Protected main ruleset
+
+![The active main ruleset requires a pull request, one approval, quality, and all 12 Docker checks.](../screenshots/01-protected-main-pr.png)
+
+The active `main` ruleset targets the default branch, requires one pull-request approval, and lists the quality check plus all 12 Docker checks.
+
+### 03. GitHub Actions pull-request checks
+
+![All 13 pull-request checks passed, including the 12 Docker matrix checks and quality.](../screenshots/03-github-actions-green.png)
+
+GitHub Actions completed the quality job and all 12 Docker build-and-scan jobs successfully after the Trivy action reference was corrected.
+
+### 04. Earlier GitHub Actions failure
+
+![The earlier PR run shows the quality job passed while all 12 Docker matrix jobs failed because the Trivy action reference could not be resolved.](../screenshots/04-github-actions-failing.png)
+
+This was an action-version resolution failure (`aquasecurity/trivy-action@0.24.0`), not a failed application test. The action reference was corrected before the later green run.
+
+### 05. Jenkins feature-branch build
+
+![Jenkins build #3 passed its configured checks and built all 12 local images.](../screenshots/05-jenkins-green.png)
+
+Jenkins build #3 passed the configured checks and built/tagged all 12 local images. Main-only push, deploy, smoke, and nightly stages were skipped on the feature branch.
+
+### 06. Earlier Jenkins build failure
+
+![Jenkins build #2 failed.](../screenshots/06-jenkins-failing.png)
+
+The build #2 console log reports that `scripts/build_images.sh` was denied execution during Build and tag (exit code 126), after Checks passed. Push, deployment, smoke, and nightly stages were skipped. Build #3 later passed after the script-execution fix.
+
+No merge-conflict PR was performed, so the planned conflict-resolution evidence (screenshot 02) is not included or claimed.
 
 ### 07. Kubernetes workloads
 

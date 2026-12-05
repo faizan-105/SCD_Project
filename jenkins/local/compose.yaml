@@ -1,0 +1,42 @@
+name: scd-jenkins-local
+
+services:
+  docker:
+    image: docker:dind
+    privileged: true
+    environment:
+      DOCKER_TLS_CERTDIR: /certs
+    volumes:
+      - jenkins-certs:/certs/client
+      - docker-data:/var/lib/docker
+    healthcheck:
+      test: ["CMD-SHELL", "docker info >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
+
+  jenkins:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: scd-jenkins-local:dev
+    depends_on:
+      docker:
+        condition: service_healthy
+    restart: unless-stopped
+    ports:
+      - "18080:8080"
+    environment:
+      DOCKER_HOST: tcp://docker:2376
+      DOCKER_CERT_PATH: /certs/client
+      DOCKER_TLS_VERIFY: "1"
+      PIP_BREAK_SYSTEM_PACKAGES: "1"
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - jenkins-certs:/certs/client:ro
+
+volumes:
+  jenkins-home:
+  jenkins-certs:
+  docker-data:
