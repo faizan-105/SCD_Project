@@ -4,7 +4,9 @@
   "valid_json_rate": 1.0,
   "valid_score_schema_rate": 0.9833333333333333,
   "invalid_json_rows": [],
-  "invalid_schema_rows": [46],
+  "invalid_schema_rows": [
+    46
+  ],
   "score_coverage": 0.9833333333333333,
   "mae": 2.1186440677966103,
   "within_one_point_rate": 0.3559322033898305,

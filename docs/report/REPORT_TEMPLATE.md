@@ -1,16 +1,16 @@
 # Idea Generator with Go / No-Go
 
 **CS4032 Software Construction and Development — Semester Project**<br>
-**Team:** [names and roll numbers]<br>
-**Date:** [submission date]
+**Team:** Pending confirmation of both names and roll numbers<br>
+**Date:** Pending team confirmation
 
-> Replace every bracketed item with measured or team-confirmed information. Keep the main report to at most 10 pages; place required screenshots after the report body with one-line captions.
+**Working draft — not submission-ready.** Team details, verdict evaluation, CI/Jenkins evidence, and remaining screenshots must be completed before submission.
 
 ## 1. Summary and scope
 
-This project is a student-facing idea discovery and validation system. It gathers public product and project signals, retrieves cited cards, asks a local rubric scorer to assess six dimensions, and uses a deterministic verdict engine for GO, PIVOT, NO-GO, or INSUFFICIENT EVIDENCE. Profiles affect feasibility and goal-specific weights. The repository contains an initial implementation of the service stack, local Compose setup, Kubernetes manifests, CI/CD configuration, ingestion and fine-tuning workflows, and this report scaffold.
+This project is a student-facing idea discovery and validation system. It gathers public product and project signals, retrieves cited cards, asks a local rubric scorer to assess six dimensions, and uses a deterministic verdict engine for GO, PIVOT, NO-GO, or INSUFFICIENT EVIDENCE. Profiles affect feasibility and goal-specific weights. The repository contains an implementation of the service stack, local Compose setup, Kubernetes manifests, CI/CD configuration, ingestion and fine-tuning workflows, and this report draft.
 
-The production scoring path is configured for local Ollama. Hosted fallback is opt-in and disabled by default; M10 and M5 both block hosted calls unless explicitly enabled. The team prepared a 300-row labeled set, fine-tuned Qwen2.5-1.5B-Instruct on Kaggle GPUs, and evaluated base and fine-tuned models on the same 60 held-out rows. The fine-tuned model produced valid structured outputs but poor score accuracy; the baseline abstained on every held-out row. Retrieval, Minikube and UI evidence are recorded elsewhere in this report, while CI, the hosted comparison, report review and team signatures remain pending. See `docs/IMPLEMENTATION_STATUS.md` for the module-by-module record.
+The production scoring path is configured for local Ollama. Hosted fallback is opt-in and disabled by default; M10 and M5 both block hosted calls unless explicitly enabled. The team prepared a 300-row labeled set, fine-tuned Qwen2.5-1.5B-Instruct on Kaggle GPUs, and evaluated base and fine-tuned models on the same 60 held-out rows. Fine-tuning achieved 98.3% score coverage but weak accuracy, and one output failed score-schema validation; the baseline abstained on every held-out row. Retrieval, Minikube and UI evidence are recorded elsewhere in this report. Hosted evaluation was intentionally omitted to preserve zero cost; CI, report review and team signatures remain pending. See `docs/IMPLEMENTATION_STATUS.md` for the module-by-module record.
 
 ## 2. Architecture and modules
 
@@ -32,45 +32,45 @@ flowchart LR
   L --> R[(M5 Redis cache)]
 ```
 
-The browser calls only M1. M4 source collection and hosted scorer fallback use M5 for outbound API calls. M6 stores source-linked cards and provides optional hybrid Ollama embedding retrieval with FTS5 fallback and local reranking. M3 retrieves evidence and checks the deterministic source/platform gate first; only sufficient evidence proceeds to six parallel rubric calls, then scores go to M11. M11 computes the verdict from fixed configuration; model output never decides the verdict. M13 records run traces and enforces per-run step, token, page, and cost limits. The diagram describes intended routing; verify the NetworkPolicy on Minikube and update the figure if runtime measurements reveal differences.
+The browser calls only M1. M4 source collection and hosted scorer fallback use M5 for outbound API calls. M6 stores source-linked cards and provides optional hybrid Ollama embedding retrieval with FTS5 fallback and local reranking. M3 retrieves evidence and checks the deterministic source/platform gate first; only sufficient evidence proceeds to six parallel rubric calls, then scores go to M11. M11 computes the verdict from fixed configuration; model output never decides the verdict. M13 records run traces and enforces per-run step, token, page, and cost limits. A Minikube smoke test confirmed gateway external HTTPS was blocked while M5 reached GitHub; broader policy verification remains pending.
 
 | Module | Responsibility | Container / Kubernetes object | Evidence |
 |---|---|---|---|
-| M1 | Authentication, profile, Discover, Generate, Validate with duplicate/risk clarifications and live trace/cost stream, history, challenge, what-if, compare, ops views, optional hosted-budget consent | `gateway` Deployment | Route-level UI component check added; browser screenshots and local run pending |
-| M2 | PostgreSQL profile/run storage, SQLite fallback, separate database/repository/service layers, migration helper, Redis cache backend for public fetches, retrieval and versioned/profile-keyed verdicts | `gateway/src/database.py`, `repositories.py`, `services.py`; `postgres` and `redis` manifests | [durability/cache measurements pending] |
-| M3 | Evidence retrieval, parallel scoring, deterministic verdict call, traces | `orchestrator` Deployment | [trace screenshot and replay evidence pending] |
-| M4 | HN/GitHub ingestion and optional Product Hunt connector | ingestion Job, daily CronJob, Compose profile | [credentials and 1,500-card run pending] |
+| M1 | Authentication, profile, Discover, Generate, Validate with duplicate/risk clarifications and live trace/cost stream, history, challenge, what-if, compare, ops views, optional hosted-budget consent | `gateway` Deployment | Profile/discover/live trace captured in screenshots 10–12; broader browser regression evaluation remains pending |
+| M2 | PostgreSQL profile/run storage, SQLite fallback, separate database/repository/service layers, migration helper, Redis cache backend for public fetches, retrieval and versioned/profile-keyed verdicts | `gateway/src/database.py`, `repositories.py`, `services.py`; `postgres` and `redis` manifests | Gateway regression tests cover account/profile/history paths; measured durability and cache-hit results remain pending |
+| M3 | Evidence retrieval, parallel scoring, deterministic verdict call, traces | `orchestrator` Deployment | Live trace captured in screenshot 13; recorded-tool replay evaluation remains pending |
+| M4 | HN/GitHub ingestion and optional Product Hunt connector | ingestion Job, daily CronJob, Compose profile | 78 cards retained from two sources; Product Hunt disabled and 1,500-card target remains unmet |
 | M5 | Official API allow-list, pacing, cache, hosted model path | `tool-layer` Deployment | Egress smoke check captured in screenshot 09; rate/cache measurements pending |
-| M6 | Source cards, URL dedupe, optional Ollama embeddings, reciprocal-rank fusion, deterministic lexical reranking, source/date filters | `knowledge` Deployment with persistent volume | [embedding model, 20-query retrieval evaluation and measured quality pending] |
-| M7 | Niche clusters, six-month dated-card trend labels (25% change; 20-card saturation proxy), evidence-linked gaps | `analyst` Deployment | [measured niche coverage and trend review pending] |
+| M6 | Source cards, URL dedupe, optional Ollama embeddings, reciprocal-rank fusion, deterministic lexical reranking, source/date filters | `knowledge` Deployment with persistent volume | `nomic-embed-text:latest`; 20-query pilot Recall@5 0.9000 and MRR@5 0.8167 (screenshot 14); independent review and FTS5 comparison pending |
+| M7 | Niche clusters, six-month dated-card trend labels (25% change; 20-card saturation proxy), evidence-linked gaps | `analyst` Deployment | Runtime available; measured niche coverage and trend-quality review remain pending |
 | M8 | Up to three Ollama hypothesis/gap-analysis/skeptic rounds, M12 local semantic evidence filter with lexical fallback, cited template fallback | `ideation` Deployment | Round-limit/citation/revision checks added to CI/Jenkins; local-model run and debate/rejection evaluation pending |
-| M9/M10 | Six rubric dimensions mapped to four specialist roles; bounded-concurrency Ollama scorer and opt-in hosted fallback (disabled by default) | `scorer` Deployment | A 60-row Kaggle comparison is recorded in Section 5; fine-tuned score accuracy is weak and hosted comparison was omitted to avoid cost. |
-| M11 | Gates, goal weights, thresholds, confidence, sensitivity, what-if | `verdict` Deployment and ConfigMap | [`services/verdict/tests/test_engine.py`; run evidence pending] |
-| M12 | Input rail, evidence-ID validation, Ollama entailment review with a 0.75 confidence floor, and a reported lexical fallback | `critic` Deployment | [injection/claim screenshots and semantic evaluation pending] |
-| M13 | Trace store, replay, budgets, approval metrics, drift endpoint | `agentops` Deployment | [approval/decline screenshots and measured dashboard pending] |
-| M14 | Compose, Kubernetes manifests, GitHub Actions, Jenkins delivery | `docker-compose.yml`, `k8s/`, workflows, `Jenkinsfile` | [cluster, pipeline, rollout, rollback screenshots pending] |
+| M9/M10 | Six rubric dimensions mapped to four specialist roles; bounded-concurrency Ollama scorer and opt-in hosted fallback (disabled by default) | `scorer` Deployment | Revised 60-row Kaggle comparison in Section 5; accuracy remains weak; hosted comparison omitted to preserve zero cost |
+| M11 | Gates, goal weights, thresholds, confidence, sensitivity, what-if | `verdict` Deployment and ConfigMap | Engine unit tests exist; labeled before/after evaluation and confusion matrices have not been run |
+| M12 | Input rail, evidence-ID validation, Ollama entailment review with a 0.75 confidence floor, and a reported lexical fallback | `critic` Deployment | Challenge/what-if path captured in screenshot 11; injection and semantic-accuracy evaluation remain pending |
+| M13 | Trace store, replay, budgets, approval metrics, drift endpoint | `agentops` Deployment | Dashboard/trace captured in screenshot 13 (1 run, 10 steps, $0, 0 errors); approval-path and sufficient-sample drift evaluations pending |
+| M14 | Compose, Kubernetes manifests, GitHub Actions, Jenkins delivery | `docker-compose.yml`, `k8s/`, workflows, `Jenkinsfile` | Minikube readiness, rollout/rollback and egress smoke checks captured in screenshots 07–09; GitHub Actions/Jenkins evidence remains pending |
 
 ## 3. Verdict design and evaluation
 
 M11 reads `config/verdict.yaml` (`m11@v1`). It checks evidence coverage (at least three independent cards on two platforms), available build hours, legal/safety blocker, and duplicate status before considering the weighted score. A duplicate can pass when differentiation is at least 3. The configured GO threshold is 70, NO-GO threshold is 50, first-five-dimension floor is 1.5, and minimum confidence is 0.5. Preset weights are Startup `25/20/20/15/15/5`, Portfolio `15/15/15/25/10/20`, and Course Project `10/10/15/35/10/20`, ordered as demand, competition, differentiation, feasibility, risk, learning.
 
-The engine reports confidence, weakest dimension, sensitivity, and what-if candidates. Accepted challenge objections lower the relevant score by 0.5 each up to 1.0 and lower confidence. The six dimension rubrics live under `services/scorer/rubrics/`; inspect their current anchors and version tags before final submission. These initial thresholds and weights are design defaults, not empirically tuned values. Record the team's before/after labeled evaluation here after it is run.
+The engine reports confidence, weakest dimension, sensitivity, and what-if candidates. Accepted challenge objections lower the relevant score by 0.5 each up to 1.0 and lower confidence. The six dimension rubrics live under `services/scorer/rubrics/`; inspect their current anchors and version tags before final submission. These initial thresholds and weights are design defaults, not empirically tuned values. The verdict before/after labeled evaluation has not been run because a team-reviewed labeled case set and accepted tuning results are not yet available. Do not infer verdict accuracy from the scorer's fine-tuning evaluation.
 
 **Before tuning confusion matrix**
 
-| Human \ System | GO | PIVOT | NO-GO | INSUFFICIENT |
+| Human vs system | GO | PIVOT | NO-GO | INSUFFICIENT |
 |---|---:|---:|---:|---:|
-| GO | [ ] | [ ] | [ ] | [ ] |
-| PIVOT | [ ] | [ ] | [ ] | [ ] |
-| NO-GO | [ ] | [ ] | [ ] | [ ] |
-| INSUFFICIENT | [ ] | [ ] | [ ] | [ ] |
+| GO | N/A | N/A | N/A | N/A |
+| PIVOT | N/A | N/A | N/A | N/A |
+| NO-GO | N/A | N/A | N/A | N/A |
+| INSUFFICIENT | N/A | N/A | N/A | N/A |
 
-**After tuning confusion matrix:** [repeat table]
+**After tuning confusion matrix:** Not available; no labeled verdict-tuning run has been completed.
 
 | Metric | Before | After |
 |---|---:|---:|
-| Agreement | [ ] | [ ] |
-| False GO on human NO-GO | [ ] | [ ] |
+| Agreement | N/A | N/A |
+| False GO on human NO-GO | N/A | N/A |
 
 **Worked example:** Pending a team-reviewed run with actual retrieved evidence. Use the same concrete run for gates, scores, evidence IDs, weighted total, confidence, sensitivity, and what-if so the example can be reproduced.
 
@@ -78,19 +78,19 @@ The engine reports confidence, weakest dimension, sensitivity, and what-if candi
 
 | Source | Collection method | Cards retained | Date range | Notes |
 |---|---|---:|---|---|
-| Hacker News | Official Firebase API | 30 | [published date range not measured] | Latest bounded pass: 24 duplicates and 1 dropped item after 1 source error. |
-| GitHub | Official REST API | 48 | [published date range not measured] | Latest bounded pass: 15 added and 10 duplicates. |
+| Hacker News | Official Firebase API | 30 | Not measured | Latest bounded pass: 24 duplicates and 1 dropped item after 1 source error. |
+| GitHub | Official REST API | 48 | Not measured | Latest bounded pass: 15 added and 10 duplicates. |
 | Product Hunt | Official GraphQL API | 0 | N/A | Disabled; no configured token in the measured run. |
 
 **Local collection observations (2026-12-03 to 2026-12-05):** The first bounded run requested 25 items from Hacker News and GitHub and added 25 from each with no duplicates, drops, or errors. A later bounded pass added 15 GitHub cards, found 34 duplicates across the two sources, and dropped one Hacker News item after one source error. On 2026-12-05, `/stats` reported 78 retained cards (48 GitHub, 30 Hacker News), with all 78 indexed using `nomic-embed-text:latest` (100% embedding coverage). Product Hunt was disabled. This is a two-source, 78-card snapshot and does not meet the required 1,500-card, three-source target. A manual `education` retrieval smoke check returned three GitHub cards; this is not the required 20-query labeled retrieval evaluation. Published date ranges remain to be measured.
 
 **Retrieval evaluation:** A corpus-grounded 20-query pilot was run on 2026-12-05 against the current 78-card snapshot (48 GitHub, 30 Hacker News) using `hybrid_rrf_lexical_rerank` and `nomic-embed-text:latest`. It measured Recall@5 **0.9000** and MRR@5 **0.8167**. Two relevant cards were missed: the university survey dashboard and the chicken life-cycle learning game. The prompts and relevance IDs were curated against the retained corpus after inspecting its card descriptions; this is an exploratory within-snapshot result, not an independent or broad benchmark. Full output: [`results-2026-12-05.json`](../../eval/retrieval/results-2026-12-05.json). The evaluator rejects unlabeled queries. A same-query FTS5 comparison and independent review remain pending.
 
-**Ethics:** [API terms, rate limits, public-only fields, retention and attribution.]
+**Ethics and data handling:** Collection uses allow-listed public Hacker News Firebase and GitHub REST endpoints over HTTPS with request pacing; the optional Product Hunt GraphQL path is read-only and was disabled in the measured run. The collected corpus and labels use public project/product descriptions with source URLs retained for attribution; no private-source dataset was used for this experiment. API credentials are supplied through environment configuration and are not included in the tracked evaluation artifacts. Before submission, the team should confirm each provider's current terms and retention rules for the specific fields collected.
 
 ## 5. Scoring model and fine-tuning
 
-The training experiment used Qwen2.5-1.5B-Instruct (1.5B parameters) with LLaMA-Factory 0.9.5, 4-bit bitsandbytes QLoRA, LoRA rank 8, learning rate 1e-4, three epochs, gradient accumulation 8, and seed 17. Training ran on Kaggle using two Tesla T4 GPUs and took 318.2 seconds. The idea-isolated split contained 240 training rows and 60 reviewed evaluation rows (10 per rubric dimension across 10 held-out ideas). Training loss was 0.4658 and final evaluation loss was 0.1583. These language-model losses do not measure score accuracy.
+The initial training run used Qwen2.5-1.5B-Instruct (1.5B parameters) with LLaMA-Factory 0.9.5, 4-bit bitsandbytes QLoRA, LoRA rank 8, learning rate 1e-4, three epochs, gradient accumulation 8, and seed 17. Training ran on Kaggle using two Tesla T4 GPUs and took 318.2 seconds. After correcting the split guard, the model was retrained on the revised idea-isolated 240-row training split and evaluated on 60 reviewed rows (10 per dimension across 10 held-out ideas). The supplied revised-run archive did not include its trainer state or loss plots; the tracked trainer state/loss plots therefore document the initial run only. The initial run's train loss was 0.4658 and final evaluation loss was 0.1583. These language-model losses do not measure score accuracy.
 
 The revised results below use the same 60 hand-checked held-out prompts for both models, with a revised idea-isolated split that preserves observed dimension/score labels in training. The baseline returned a valid abstention for every case, so it has zero score coverage and no computable MAE. The fine-tuned model returned valid JSON on all 60, with a valid numeric score schema and score coverage on 59 (98.3%). Its MAE was 2.1186/5 and 35.6% were within one point; supplied evidence-ID precision was 100%. One row (46) failed score-schema validation. This improves on the first split's MAE of 2.4833 and 25% within one point, but accuracy is still weak. A label audit had found the original split placed all three learning-dimension score-4 examples in evaluation and none in training; the split generator now preserves at least one training example for each observed dimension/score label. Hosted fallback was not evaluated because no verified zero-cost hosted provider was available; reported local inference cost was $0.
 
@@ -100,7 +100,7 @@ The revised results below use the same 60 hand-checked held-out prompts for both
 | Fine-tuned Qwen2.5-1.5B-Instruct | 60 | 2.1186 | 35.6% | 98.3% | 100% / 98.3% | 100% | 3,057 ms | $0.0000 |
 | Hosted fallback | Not run | N/A | N/A | N/A | N/A | N/A | N/A | N/A |
 
-Fine-tuned MAE by rubric dimension was demand pain 1.8, competition 2.0, differentiation 1.9, feasibility 3.11, risk 2.4, and learning 1.6. One output (row 46) failed score-schema validation. The experiment is limited by the small, single-public-card-per-example dataset and should not be treated as evidence of market validation or production calibration. Full predictions, metrics, trainer state, and loss plots are retained under [`eval/finetuning/`](../../eval/finetuning/); replace the comparison screenshot with the revised Kaggle result before final submission.
+Fine-tuned MAE by rubric dimension was demand pain 1.8, competition 2.0, differentiation 1.9, feasibility 3.11, risk 2.4, and learning 1.6. One output (row 46) failed score-schema validation. The experiment is limited by the small, single-public-card-per-example dataset and should not be treated as evidence of market validation or production calibration. Revised predictions and metrics are retained under [`eval/finetuning/`](../../eval/finetuning/); the trainer state and loss plots in that directory are from the initial run.
 
 Per-split label counts are in [`label_distribution.csv`](../../eval/finetuning/label_distribution.csv). The revised run used the score-coverage candidate split after its local label-distribution guard was added.
 
@@ -116,7 +116,7 @@ On 2026-12-05, the existing Minikube profile was restarted with Calico and metri
 
 ## 8. Known limits and next steps
 
-Known limits in the current repository include FTS5 fallback when no embedding model is configured, heuristic niche analysis, an M8 debate capped at three rounds, model-dependent M12 support judgments with an explicitly marked lexical fallback, weak fine-tuned score accuracy and zero baseline score coverage on the 60-row evaluation, no hosted-model comparison, no mid-run budget resume after a cap stops a workflow, and no recorded-window drift evidence. The source corpus remains below the required volume and source count; CI, protected-main configuration, Jenkins evidence, final PDF and team contribution signatures remain outstanding. Next steps are to address the training-label/model-collapse issue if time permits, capture the remaining required screenshots, complete CI/report review and package the final deliverables.
+Known limits in the current repository include FTS5 fallback when no embedding model is configured, heuristic niche analysis, an M8 debate capped at three rounds, model-dependent M12 support judgments with an explicitly marked lexical fallback, weak fine-tuned score accuracy and zero baseline score coverage on the 60-row evaluation, one fine-tuned schema-invalid output, no hosted-model comparison, no mid-run budget resume after a cap stops a workflow, and no recorded-window drift evidence. The source corpus remains below the required volume and source count; verdict-label evaluation, CI, protected-main configuration, Jenkins evidence, final PDF and team contribution signatures remain outstanding. Next steps are to capture the missing required screenshots, complete CI/report review and package the final deliverables.
 
 ## Screenshots and captions
 
