@@ -1,6 +1,6 @@
 # Idea Generator with Go / No-Go
 
-A student project decision-support system for discovering ideas and validating them with traceable evidence. Model-generated scores are advisory; the verdict is computed by deterministic rules in M11.
+A student project decision-support system for discovering ideas and validating them with traceable evidence.
 
 ## Current implementation
 
