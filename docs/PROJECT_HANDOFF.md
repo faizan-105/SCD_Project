@@ -122,11 +122,7 @@ Fine-tuning improved structured score coverage, but a 2.12/5 average absolute er
 
 ### Current Git state
 
-Local branch: `docs/finalization-runbook` at `64de89e`, pushed to `origin/docs/finalization-runbook`. The approved batch contains the updated report/PDF, contribution record, screenshots, M11 synthetic/public-research artifacts, Jenkins local setup, and CI/CD/Kubernetes fixes. It is on the remote feature branch but not merged into `main`; no follow-up PR has been opened yet.
-
-```text
-64de89e Finalize report, handoff, and CI artifacts
-```
+The worktree is clean. The approved batch (including report/PDF, contribution record, screenshots, M11 synthetic/public-research artifacts, Jenkins local setup, and CI/CD/Kubernetes fixes) and the refreshed handoff are pushed to `origin/docs/finalization-runbook`. They are not merged into `main`; no follow-up PR has been opened yet.
 
 The team has approved the report contents and the team-reported 50/50 contribution split (approximately 30 hours each). Participant names/IDs are listed, and signature cells are blank for manual signing as requested. `git diff --check` passed before commit, and Kubernetes YAML parsing passed. Jenkins build #3 is verified from the supplied console log. Commit `64de89e` updates the `public-scout` CronJob image, makes Jenkins skip nightly evaluation when its ConfigMap is absent, and mounts `baseline.json` in the evaluation CronJob; these changes still need a Jenkins run and PR checks.
 
