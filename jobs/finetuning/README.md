@@ -57,6 +57,7 @@ Run these cells in order:
 !git clone --depth 1 --branch docs/finalization-runbook https://github.com/faizan-105/SCD_Project.git /kaggle/working/SCD_Project
 !git clone --depth 1 --branch v0.9.5 https://github.com/hiyouga/LLaMA-Factory.git /kaggle/working/LLaMA-Factory
 %cd /kaggle/working/LLaMA-Factory
+!pip install hatchling
 !pip install -e ".[torch,metrics]" --no-build-isolation
 ```
 
