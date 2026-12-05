@@ -40,6 +40,53 @@ llamafactory-cli export jobs/finetuning/qwen2_5_1_5b_merge.yaml
 
 Training requires a supported CUDA environment for this QLoRA configuration. LLaMA Factory's data guide documents registering custom ShareGPT data in `dataset_info.json`, and its examples document QLoRA and adapter export: [dataset format](https://github.com/hiyouga/LlamaFactory/blob/main/data/README.md), [QLoRA examples](https://github.com/hiyouga/LlamaFactory/blob/main/examples/README.md), [v0.9.5 release](https://github.com/hiyouga/LlamaFactory/releases/tag/v0.9.5). Keep the held-out ideas out of training and record trainer, seed, hyperparameters, hardware, time, and evaluation metrics in the report.
 
+### Kaggle GPU workflow
+
+The project laptop has Intel Iris Xe graphics and cannot run this CUDA recipe. Kaggle documents a free GPU accelerator for Notebooks; availability can be queued or limited. In Kaggle, create a **private** dataset with these three files from `jobs/finetuning/data/`:
+
+- `idea_train.jsonl`
+- `idea_eval.jsonl`
+- `dataset_info.json`
+
+Create a Notebook, attach that dataset under **Settings → Input**, set **Accelerator → GPU**, and enable Internet so the repository, trainer, and Qwen checkpoint can download. Do not upload `.env`, account credentials, or unrelated local data.
+
+Run these cells in order:
+
+```python
+!nvidia-smi
+!git clone --depth 1 --branch docs/finalization-runbook https://github.com/faizan-105/SCD_Project.git /kaggle/working/SCD_Project
+!git clone --depth 1 --branch v0.9.5 https://github.com/hiyouga/LLaMA-Factory.git /kaggle/working/LLaMA-Factory
+%cd /kaggle/working/LLaMA-Factory
+!pip install -e ".[torch,metrics]" --no-build-isolation
+```
+
+```python
+import glob, pathlib, shutil
+source = pathlib.Path(glob.glob('/kaggle/input/*/idea_train.jsonl')[0]).parent
+target = pathlib.Path('/kaggle/working/SCD_Project/jobs/finetuning/data')
+target.mkdir(parents=True, exist_ok=True)
+for name in ('idea_train.jsonl', 'idea_eval.jsonl', 'dataset_info.json'):
+    shutil.copy2(source / name, target / name)
+```
+
+```python
+%cd /kaggle/working/SCD_Project
+!llamafactory-cli train jobs/finetuning/qwen2_5_1_5b_lora.yaml
+!llamafactory-cli export jobs/finetuning/qwen2_5_1_5b_merge.yaml
+```
+
+To compare the base and merged fine-tuned model on the same held-out prompts, use the repository's `run_hf_predictions.py` and run:
+
+```python
+!python jobs/finetuning/run_hf_predictions.py jobs/finetuning/data/idea_eval.jsonl jobs/finetuning/predictions/base.jsonl --model Qwen/Qwen2.5-1.5B-Instruct
+!python jobs/finetuning/run_hf_predictions.py jobs/finetuning/data/idea_eval.jsonl jobs/finetuning/predictions/fine_tuned.jsonl --model jobs/finetuning/output/qwen2.5-1.5b-merged
+!python jobs/finetuning/evaluate_model.py jobs/finetuning/data/idea_eval.jsonl jobs/finetuning/predictions/base.jsonl --label base --output jobs/finetuning/results/base.json
+!python jobs/finetuning/evaluate_model.py jobs/finetuning/data/idea_eval.jsonl jobs/finetuning/predictions/fine_tuned.jsonl --label fine_tuned --output jobs/finetuning/results/fine_tuned.json
+!python jobs/finetuning/compare_metrics.py jobs/finetuning/results/base.json jobs/finetuning/results/fine_tuned.json --output jobs/finetuning/results/comparison.csv
+```
+
+The comparison runner records zero hosted cost for local models. A hosted row must only be added if a no-cost provider is verified or the team separately approves its cost. Save the prediction files and metrics as Notebook outputs, then bring the small result files back into this repository. A two-model table is not the required three-model Screenshot 15; capture that screenshot only after the hosted result is legitimately available.
+
 Convert the merged model to GGUF with llama.cpp (`convert_hf_to_gguf.py` then `llama-quantize` using `Q4_K_M`). These examples assume a sibling `llama.cpp` directory at the repository root; build its Windows tools first or run the conversion in WSL. Place the quantized output at `jobs/finetuning/output/qwen2.5-1.5b-finetuned-q4_k_m.gguf`, then import it into the already installed Ollama:
 
 ```powershell
