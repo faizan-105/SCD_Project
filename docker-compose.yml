@@ -57,6 +57,7 @@ services:
       PRODUCT_HUNT_TOKEN: ${PRODUCT_HUNT_TOKEN:-}
       HOSTED_MODEL_API_KEY: ${HOSTED_MODEL_API_KEY:-}
       HOSTED_MODEL: ${HOSTED_MODEL:-gpt-4o-mini}
+      HOSTED_FALLBACK_ENABLED: ${HOSTED_FALLBACK_ENABLED:-false}
     restart: unless-stopped
     depends_on:
       redis: {condition: service_healthy}
@@ -164,6 +165,8 @@ services:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
       HOSTED_MODEL: ${HOSTED_MODEL:-gpt-4o-mini}
+      HOSTED_FALLBACK_ENABLED: ${HOSTED_FALLBACK_ENABLED:-false}
+      LOCAL_SCORER_CONCURRENCY: ${LOCAL_SCORER_CONCURRENCY:-2}
       HOSTED_INPUT_USD_PER_MILLION: ${HOSTED_INPUT_USD_PER_MILLION:-0.15}
       HOSTED_OUTPUT_USD_PER_MILLION: ${HOSTED_OUTPUT_USD_PER_MILLION:-0.60}
       TOOL_LAYER_URL: http://tool-layer:8000
@@ -177,6 +180,8 @@ services:
     image: idea-critic:dev
     environment:
       KNOWLEDGE_URL: http://knowledge:8000
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
     depends_on:
       - knowledge
     restart: unless-stopped
@@ -190,6 +195,7 @@ services:
       SCORER_URL: http://scorer:8000
       VERDICT_URL: http://verdict:8000
       RUBRIC_SET_VERSION: ${RUBRIC_SET_VERSION:-rubrics-v3}
+      SCORER_REQUEST_TIMEOUT_SECONDS: ${SCORER_REQUEST_TIMEOUT_SECONDS:-180}
       AGENTOPS_URL: http://agentops:8000
     depends_on:
       - knowledge
@@ -214,7 +220,9 @@ services:
       AGENTOPS_URL: http://agentops:8000
       MAX_RUN_COST_USD: ${MAX_RUN_COST_USD:-0.05}
       APPROVAL_COST_THRESHOLD_USD: ${APPROVAL_COST_THRESHOLD_USD:-0.025}
+      HOSTED_FALLBACK_ENABLED: ${HOSTED_FALLBACK_ENABLED:-false}
       AUTH_SECRET: ${AUTH_SECRET:-}
+      DISCOVERY_CANDIDATE_CONCURRENCY: ${DISCOVERY_CANDIDATE_CONCURRENCY:-1}
     volumes:
       - ./data/gateway:/data
     depends_on:

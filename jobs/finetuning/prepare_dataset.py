@@ -92,6 +92,16 @@ def prepare(source: Path, output_dir: Path, minimum: int = 300, hand_checked_eva
     groups: dict[str, list[dict[str, str]]] = {}
     for row in checked:
         groups.setdefault(idea_key(row), []).append(row)
+    labels_by_idea: dict[str, Counter] = {}
+    all_label_counts = Counter()
+    for row in rows:
+        key = idea_key(row)
+        try:
+            label = (row["dimension"], float(row["score"]))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("Every row needs a dimension and numeric score before splitting") from exc
+        labels_by_idea.setdefault(key, Counter())[label] += 1
+        all_label_counts[label] += 1
     order = list(groups)
     random.Random(seed).shuffle(order)
     target_per_dimension = hand_checked_eval // len(DIMENSIONS)
@@ -100,11 +110,18 @@ def prepare(source: Path, output_dir: Path, minimum: int = 300, hand_checked_eva
                for index, dimension in enumerate(sorted(DIMENSIONS))}
     observed = {dimension: 0 for dimension in DIMENSIONS}
     selected_ideas: set[str] = set()
+    heldout_label_counts = Counter()
     eval_rows = 0
     while eval_rows < hand_checked_eval or any(observed[d] < targets[d] for d in DIMENSIONS):
-        candidates = [key for key in order if key not in selected_ideas]
+        candidates = [key for key in order if key not in selected_ideas and all(
+            all_label_counts[label] - heldout_label_counts[label] - labels_by_idea[key][label] > 0
+            for label in all_label_counts
+        )]
         if not candidates:
-            raise ValueError("Hand-checked evaluation rows must cover all six dimensions; add reviewed examples")
+            raise ValueError(
+                "Cannot build the requested idea-isolated evaluation split while preserving at least one "
+                "training row for every observed dimension/score label; add reviewed ideas with broader score coverage"
+            )
         def coverage(key):
             counts = {d: sum(row["dimension"] == d for row in groups[key]) for d in DIMENSIONS}
             return sum(min(counts[d], max(0, targets[d] - observed[d])) for d in DIMENSIONS)
@@ -114,6 +131,8 @@ def prepare(source: Path, output_dir: Path, minimum: int = 300, hand_checked_eva
         eval_rows += len(selected_rows)
         for row in selected_rows:
             observed[row["dimension"]] += 1
+        for label, count in labels_by_idea[chosen].items():
+            heldout_label_counts[label] += count
     train, evaluation = [], []
     excluded_unchecked = 0
     for number, row in enumerate(rows, start=2):

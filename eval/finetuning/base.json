@@ -1,0 +1,17 @@
+{
+  "label": "base",
+  "examples": 60,
+  "valid_json_rate": 1.0,
+  "valid_score_schema_rate": 1.0,
+  "invalid_json_rows": [],
+  "invalid_schema_rows": [],
+  "score_coverage": 0.0,
+  "mae": null,
+  "within_one_point_rate": null,
+  "evidence_id_precision": null,
+  "valid_evidence_ids": 0,
+  "cited_evidence_ids": 0,
+  "mean_latency_ms": 2969.7,
+  "mean_cost_usd": 0.0,
+  "mae_by_dimension": {}
+}

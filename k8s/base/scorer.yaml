@@ -9,6 +9,8 @@ data:
   ollama-embedding-model: "nomic-embed-text:latest"
   rubrics-version: "rubrics-v3"
   hosted-model: "gpt-4o-mini"
+  hosted-fallback-enabled: "false"
+  local-scorer-concurrency: "2"
   hosted-input-usd-per-million: "0.15"
   hosted-output-usd-per-million: "0.60"
 ---
@@ -42,6 +44,12 @@ spec:
             - name: HOSTED_MODEL
               valueFrom:
                 configMapKeyRef: {name: scorer-config, key: hosted-model}
+            - name: HOSTED_FALLBACK_ENABLED
+              valueFrom:
+                configMapKeyRef: {name: scorer-config, key: hosted-fallback-enabled}
+            - name: LOCAL_SCORER_CONCURRENCY
+              valueFrom:
+                configMapKeyRef: {name: scorer-config, key: local-scorer-concurrency}
             - name: HOSTED_INPUT_USD_PER_MILLION
               valueFrom:
                 configMapKeyRef: {name: scorer-config, key: hosted-input-usd-per-million}

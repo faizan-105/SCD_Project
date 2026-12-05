@@ -31,11 +31,16 @@ jobs:
       - name: Test ingestion transforms
         working-directory: jobs/ingestion
         run: python -m pytest tests -q
+      - name: Test fine-tuning evaluator
+        run: python -m pytest jobs/finetuning/tests -q
       - name: Test scoring schemas and rubrics
         working-directory: services/scorer
         run: python -m pytest tests -q
       - name: Test critic guardrails
         working-directory: services/critic
+        run: python -m pytest tests -q
+      - name: Test bounded ideation debate
+        working-directory: services/ideation
         run: python -m pytest tests -q
       - name: Test gateway auth and profile
         working-directory: services/gateway
@@ -74,7 +79,7 @@ jobs:
             docker build -t ${{ matrix.image }}:${{ github.sha }} ${{ matrix.context }}
           fi
       - name: Scan image
-        uses: aquasecurity/trivy-action@0.24.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ matrix.image }}:${{ github.sha }}
           exit-code: "1"

@@ -26,6 +26,7 @@ spec:
               valueFrom:
                 configMapKeyRef: {name: scorer-config, key: rubrics-version}
             - {name: AGENTOPS_URL, value: http://agentops:8000}
+            - {name: SCORER_REQUEST_TIMEOUT_SECONDS, value: "180"}
           readinessProbe:
             httpGet: {path: /ready, port: http}
             initialDelaySeconds: 10

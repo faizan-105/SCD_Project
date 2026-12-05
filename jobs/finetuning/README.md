@@ -8,6 +8,22 @@ The preparation step validates labels and reserves at least 60 `hand_checked=tru
 
 `evidence_json` and `evidence_ids_json` are JSON arrays. Evidence objects must contain `evidence_id`, `card_id`, `quote`, `source`, and `url`; every target ID must exist in the supplied objects. `profile_json` is optional and defaults to `{}`. Example dimensions are the six rubric keys in `services/scorer/rubrics/`. Scores must be 0–5 and confidence 0–1. Hand-check examples should have labels reviewed by a team member against the cited public evidence.
 
+## Generate and review local draft labels
+
+With the Compose knowledge database available and local Ollama serving `llama3.2:3b`, run:
+
+```powershell
+python jobs/finetuning/generate_draft_labels.py
+```
+
+The script selects 50 available public cards and writes 300 provisional rows (six rubric dimensions per card) to the ignored project-local path `jobs/finetuning/data/score_examples_draft.csv`. These are model-proposed labels, not ground truth; each idea uses one public card, so the labels are not sufficient to claim market validation. Existing complete idea rows are preserved on reruns. Review the 60 rows marked `HOLDOUT_CANDIDATE` against each card's URL and correct scores/reasons where needed. Set `hand_checked=true` only for rows a teammate has actually reviewed. The remaining 240 `TRAIN_CANDIDATE` rows are not used as the held-out evaluation set.
+
+Once at least 60 rows covering all six dimensions have been reviewed, prepare the idea-isolated train/evaluation files with the command below. The script will refuse to proceed if the review or row-count requirements are unmet.
+
+```powershell
+python jobs/finetuning/prepare_dataset.py jobs/finetuning/data/score_examples_draft.csv
+```
+
 ## Prepare and train
 
 ```powershell
@@ -15,7 +31,7 @@ python -m pip install -r jobs/finetuning/requirements.txt
 python jobs/finetuning/prepare_dataset.py path\to\curated_examples.csv
 ```
 
-This creates `jobs/finetuning/data/idea_train.jsonl`, `idea_eval.jsonl`, `dataset_summary.json`, and LLaMA Factory's `dataset_info.json`. The examples include the same system rubric and user prompt structure used by M10. The default requires 300 total labeled rows, at least 240 training rows, and at least 60 reviewed evaluation rows; repeated rows for a held-out idea are never put in training. The pinned recipe uses Qwen2.5-1.5B-Instruct and 4-bit LoRA/QLoRA. Run it in a supported LLaMA Factory v0.9.5 environment from the repository root:
+This creates `jobs/finetuning/data/idea_train.jsonl`, `idea_eval.jsonl`, `dataset_summary.json`, and LLaMA Factory's `dataset_info.json`. The examples include the same system rubric and user prompt structure used by M10. The default requires 300 total labeled rows, at least 240 training rows, and at least 60 reviewed evaluation rows; repeated rows for a held-out idea are never put in training. The splitter also refuses to hold out the last example of any observed dimension/score label, keeping each observed label represented in training. The pinned recipe uses Qwen2.5-1.5B-Instruct and 4-bit LoRA/QLoRA. Run it in a supported LLaMA Factory v0.9.5 environment from the repository root:
 
 ```powershell
 llamafactory-cli train jobs/finetuning/qwen2_5_1_5b_lora.yaml
@@ -23,6 +39,54 @@ llamafactory-cli export jobs/finetuning/qwen2_5_1_5b_merge.yaml
 ```
 
 Training requires a supported CUDA environment for this QLoRA configuration. LLaMA Factory's data guide documents registering custom ShareGPT data in `dataset_info.json`, and its examples document QLoRA and adapter export: [dataset format](https://github.com/hiyouga/LlamaFactory/blob/main/data/README.md), [QLoRA examples](https://github.com/hiyouga/LlamaFactory/blob/main/examples/README.md), [v0.9.5 release](https://github.com/hiyouga/LlamaFactory/releases/tag/v0.9.5). Keep the held-out ideas out of training and record trainer, seed, hyperparameters, hardware, time, and evaluation metrics in the report.
+
+### Kaggle GPU workflow
+
+The project laptop has Intel Iris Xe graphics and cannot run this CUDA recipe. Kaggle documents a free GPU accelerator for Notebooks; availability can be queued or limited. In Kaggle, create a **private** dataset with these three files from `jobs/finetuning/data/`:
+
+- `idea_train.jsonl`
+- `idea_eval.jsonl`
+- `dataset_info.json`
+
+Create a Notebook, attach that dataset under **Settings → Input**, set **Accelerator → GPU**, and enable Internet so the repository, trainer, and Qwen checkpoint can download. Do not upload `.env`, account credentials, or unrelated local data.
+
+Run these cells in order:
+
+```python
+!nvidia-smi
+!git clone --depth 1 --branch docs/finalization-runbook https://github.com/faizan-105/SCD_Project.git /kaggle/working/SCD_Project
+!git clone --depth 1 --branch v0.9.5 https://github.com/hiyouga/LLaMA-Factory.git /kaggle/working/LLaMA-Factory
+%cd /kaggle/working/LLaMA-Factory
+!pip install hatchling
+!pip install -e ".[torch,metrics]" --no-build-isolation
+```
+
+```python
+import glob, pathlib, shutil
+source = pathlib.Path(glob.glob('/kaggle/input/*/idea_train.jsonl')[0]).parent
+target = pathlib.Path('/kaggle/working/SCD_Project/jobs/finetuning/data')
+target.mkdir(parents=True, exist_ok=True)
+for name in ('idea_train.jsonl', 'idea_eval.jsonl', 'dataset_info.json'):
+    shutil.copy2(source / name, target / name)
+```
+
+```python
+%cd /kaggle/working/SCD_Project
+!llamafactory-cli train jobs/finetuning/qwen2_5_1_5b_lora.yaml
+!llamafactory-cli export jobs/finetuning/qwen2_5_1_5b_merge.yaml
+```
+
+To compare the base and merged fine-tuned model on the same held-out prompts, use the repository's `run_hf_predictions.py` and run:
+
+```python
+!python jobs/finetuning/run_hf_predictions.py jobs/finetuning/data/idea_eval.jsonl jobs/finetuning/predictions/base.jsonl --model Qwen/Qwen2.5-1.5B-Instruct
+!python jobs/finetuning/run_hf_predictions.py jobs/finetuning/data/idea_eval.jsonl jobs/finetuning/predictions/fine_tuned.jsonl --model jobs/finetuning/output/qwen2.5-1.5b-merged
+!python jobs/finetuning/evaluate_model.py jobs/finetuning/data/idea_eval.jsonl jobs/finetuning/predictions/base.jsonl --label base --output jobs/finetuning/results/base.json
+!python jobs/finetuning/evaluate_model.py jobs/finetuning/data/idea_eval.jsonl jobs/finetuning/predictions/fine_tuned.jsonl --label fine_tuned --output jobs/finetuning/results/fine_tuned.json
+!python jobs/finetuning/compare_metrics.py jobs/finetuning/results/base.json jobs/finetuning/results/fine_tuned.json --output jobs/finetuning/results/comparison.csv
+```
+
+The comparison runner records zero hosted cost for local models. A hosted row must only be added if a no-cost provider is verified or the team separately approves its cost. Save the prediction files and metrics as Notebook outputs, then retain the compact results under `eval/finetuning/`. The current Screenshot 15 records the two local models; hosted evaluation was omitted to honor the team's zero-cost requirement and is explicitly marked as a limitation.
 
 Convert the merged model to GGUF with llama.cpp (`convert_hf_to_gguf.py` then `llama-quantize` using `Q4_K_M`). These examples assume a sibling `llama.cpp` directory at the repository root; build its Windows tools first or run the conversion in WSL. Place the quantized output at `jobs/finetuning/output/qwen2.5-1.5b-finetuned-q4_k_m.gguf`, then import it into the already installed Ollama:
 
