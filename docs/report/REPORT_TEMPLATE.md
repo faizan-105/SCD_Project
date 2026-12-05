@@ -129,3 +129,9 @@ The following two screenshots show the other independently assessed Discover can
 ![Second education candidate: distinct run and evidence set, same platform gate.](../screenshots/12-insufficient-evidence-candidate-2.png)
 
 ![Third education candidate: distinct run and evidence set, same platform gate.](../screenshots/12-insufficient-evidence-candidate-3.png)
+
+### Validate smoke run
+
+![A user-submitted student assignment tool idea is validated and abstains because its retrieved evidence is from one platform.](../screenshots/validate-insufficient-evidence.png)
+
+The Validate UI displayed the hard evidence-gate failure and the six dimensions abstained without rubric scoring.
