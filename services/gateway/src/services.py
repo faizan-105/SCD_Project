@@ -67,6 +67,12 @@ def save_run(email: str, profile: Profile, result: dict, idea: str, parent_id: s
     return {**result, "version": version, "parent_id": parent_id}
 
 
+def update_run_result(email: str, run_id: str, result: dict):
+    owned_run(email, run_id)
+    if repositories.update_run_result(email, run_id, json.dumps(result)) != 1:
+        raise HTTPException(status_code=404, detail="Idea run not found")
+
+
 def list_runs(email: str):
     rows = repositories.list_runs(email)
     return [{"id": row["id"], "idea": row["idea"], "verdict": json.loads(row["result_json"])["verdict"],

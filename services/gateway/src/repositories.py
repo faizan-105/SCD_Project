@@ -53,6 +53,14 @@ def save_run(email: str, profile_json: str, result_json: str, idea: str,
     return version
 
 
+def update_run_result(email: str, run_id: str, result_json: str) -> int:
+    with connection() as db:
+        cursor = db.execute("UPDATE runs SET result_json=? WHERE id=? AND user_email=?",
+                             (result_json, run_id, email))
+        db.commit()
+    return cursor.rowcount
+
+
 def list_runs(email: str):
     with connection() as db:
         return db.execute("""SELECT id, idea, result_json, version, parent_id, created_at

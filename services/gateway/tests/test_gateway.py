@@ -46,6 +46,8 @@ def test_gateway_service_layers_persist_owned_version_history(monkeypatch, tmp_p
     second = {"run_id": "run-child", "verdict": {"decision": "GO"}}
     gateway.services.save_run(email, profile, first, "Study planner")
     gateway.services.save_run(email, profile, second, "Study planner for tutors", "run-root")
+    gateway.services.update_run_result(email, "run-root", {**first, "challenge_review": {"results": []}})
+    assert gateway.services.owned_run(email, "run-root")[1]["challenge_review"] == {"results": []}
 
     history = gateway.services.list_runs(email)
     assert {row["id"] for row in history} == {"run-root", "run-child"}

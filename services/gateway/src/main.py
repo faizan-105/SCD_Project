@@ -514,6 +514,11 @@ async def challenge(idea_id: str, body: ChallengeBody, email: str = Depends(curr
     for item in checked.json()["results"]:
         if item["accepted"]:
             accepted[item["dimension"]] = accepted.get(item["dimension"], 0) + 1
+    if not accepted:
+        # A rejected challenge adds review metadata but does not create a score version.
+        previous["challenge_review"] = checked.json()
+        services.update_run_result(email, idea_id, previous)
+        return {**previous, "version": row["version"], "parent_id": row["parent_id"]}
     profile = Profile.model_validate_json(row["profile_json"])
     result = await workflow(row["idea"], profile, previous.get("estimated_hours", 30), accepted_objections=accepted)
     result["estimated_hours"] = previous.get("estimated_hours", 30)
@@ -522,9 +527,11 @@ async def challenge(idea_id: str, body: ChallengeBody, email: str = Depends(curr
 
 @app.post("/ideas/{idea_id}/whatif")
 async def whatif(idea_id: str, body: WhatIfBody, email: str = Depends(current_user)):
-    row, _ = owned_run(email, idea_id)
+    row, previous = owned_run(email, idea_id)
     profile = Profile.model_validate_json(row["profile_json"])
     idea = row["idea"] + "\nProposed change: " + body.change
     result = await workflow(idea, profile, body.estimated_hours)
     result["estimated_hours"] = body.estimated_hours
+    if previous.get("challenge_review"):
+        result["challenge_review"] = previous["challenge_review"]
     return save_run(email, profile, result, idea, idea_id)
