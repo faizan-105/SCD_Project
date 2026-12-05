@@ -27,13 +27,13 @@ pipeline {
       }
     }
     stage('Build and tag') {
-      steps { sh './scripts/build_images.sh "$REGISTRY" "$TAG"' }
+      steps { sh 'sh ./scripts/build_images.sh "$REGISTRY" "$TAG"' }
     }
     stage('Push') {
       when { branch 'main' }
       steps {
         sh '[ "$REGISTRY" != local ] || { echo "Set Jenkins REGISTRY and registry credentials"; exit 1; }'
-        sh './scripts/push_images.sh "$REGISTRY" "$TAG"'
+        sh 'sh ./scripts/push_images.sh "$REGISTRY" "$TAG"'
       }
     }
     stage('Deploy to test') {
@@ -49,6 +49,7 @@ pipeline {
         sh 'kubectl set image deployment/critic critic="$REGISTRY/idea-critic:$TAG" -n "$NAMESPACE"'
         sh 'kubectl set image deployment/orchestrator orchestrator="$REGISTRY/idea-orchestrator:$TAG" -n "$NAMESPACE"'
         sh 'kubectl set image deployment/gateway gateway="$REGISTRY/idea-gateway:$TAG" -n "$NAMESPACE"'
+        sh 'kubectl set image cronjob/public-scout scout="$REGISTRY/idea-ingestion:$TAG" -n "$NAMESPACE"'
         sh 'kubectl set image cronjob/m11-verdict-evaluation evaluate="$REGISTRY/idea-verdict-eval:$TAG" -n "$NAMESPACE"'
         sh 'kubectl rollout status deployment/verdict -n "$NAMESPACE" --timeout=180s'
         sh 'kubectl rollout status deployment/tool-layer -n "$NAMESPACE" --timeout=180s'
@@ -81,22 +82,27 @@ pipeline {
           PF_PID=$!
           trap 'kill "$PF_PID" 2>/dev/null || true' EXIT
           sleep 2
-          VERDICT_URL=http://127.0.0.1:18000 ./scripts/smoke_test.sh
+          VERDICT_URL=http://127.0.0.1:18000 sh ./scripts/smoke_test.sh
         '''
       }
     }
     stage('Nightly verdict evaluation') {
       when { allOf { triggeredBy 'TimerTrigger'; branch 'main' } }
       steps {
-        sh '''
-          set -eu
-          kubectl get configmap m11-evaluation-cases -n "$NAMESPACE" >/dev/null
-          kubectl create job --from=cronjob/m11-verdict-evaluation "m11-eval-${BUILD_NUMBER}" -n "$NAMESPACE"
-          kubectl wait --for=condition=complete "job/m11-eval-${BUILD_NUMBER}" -n "$NAMESPACE" --timeout=20m
-          kubectl logs "job/m11-eval-${BUILD_NUMBER}" -n "$NAMESPACE"
-        '''
+        script {
+          if (sh(returnStatus: true, script: 'kubectl get configmap m11-evaluation-cases -n "$NAMESPACE" >/dev/null 2>&1') != 0) {
+            echo 'Skipping nightly M11 evaluation: ConfigMap m11-evaluation-cases is not configured.'
+          } else {
+            sh '''
+              set -eu
+              kubectl create job --from=cronjob/m11-verdict-evaluation "m11-eval-${BUILD_NUMBER}" -n "$NAMESPACE"
+              kubectl wait --for=condition=complete "job/m11-eval-${BUILD_NUMBER}" -n "$NAMESPACE" --timeout=20m
+              kubectl logs "job/m11-eval-${BUILD_NUMBER}" -n "$NAMESPACE"
+            '''
+          }
+        }
       }
     }
   }
-  post { failure { echo 'Pipeline failed; deployment rollback was attempted and release was not promoted.' } }
+  post { failure { echo 'Pipeline failed; inspect the failing stage. Rollback runs only if the deployment stage fails.' } }
 }

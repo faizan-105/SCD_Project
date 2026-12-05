@@ -1,5 +1,7 @@
 # M11 verdict evaluation
 
+`cases.jsonl` is reserved for human-reviewed evaluation cases. Do not populate `human_verdict` with generated, randomized, or AI-proposed labels. The separate `cases.synthetic-demo.jsonl` fixture and [`SYNTHETIC_DEMO_REPORT.md`](SYNTHETIC_DEMO_REPORT.md) exercise deterministic branches only; their output deliberately has no accuracy metric and must not be used as a human confusion matrix.
+
 This evaluation compares the deterministic engine with a team-reviewed verdict set. The team must create `cases.jsonl` from real validation examples and agree on the human labels before running it. Do not put model-generated predictions in `human_verdict`.
 
 Each line is one JSON object with a unique `case_id`, a `human_verdict` (`GO`, `PIVOT`, `NO-GO`, or `INSUFFICIENT_EVIDENCE`), and a `request` matching the M11 `POST /verdict` body. The body includes all six score dimensions (`score`, `confidence`, `evidence_ids`, and optional `reason`), plus the evidence, feasibility, blocker, and duplicate fields. Include all four verdict classes so the matrix represents clear GO, borderline/PIVOT, clear NO-GO, and thin-evidence examples. Keep the same reviewed cases and score inputs for the before and after runs. The default minimum is 20 cases; the assignment’s hand-check target may require more.
