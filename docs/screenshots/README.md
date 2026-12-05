@@ -13,7 +13,7 @@ Save original screenshots in this directory. Use the filenames below and add the
 | `07-kubernetes-pods.png` | `kubectl get pods -n idea-validator` showing the deployed workloads ready | `All required project workloads reached Ready state in Minikube.` |
 | `08-rollout-rollback.png` | A deployment rollout followed by a rollback | `The team demonstrated a rollout and restored the previous version with rollback.` |
 | `09-network-policy.png` | External request blocked from a non-M5 pod and successful from M5 | `The cluster policy blocked external egress outside M5 and allowed the M5 request.` |
-| `10-profile-discover-live.png` | Profile, Discover results, and live agent/tool/spend progress | `The signed-in profile drives discovery while the UI streams agent activity and spend.` |
+| `10-profile-discover-live.png` | Profile, Discover results, and the retained live agent/tool/spend trace | `The signed-in profile drives discovery while the UI records agent activity and spend as the run proceeds.` |
 | `11-verdict-challenge-whatif.png` | Verdict card, evidence links, challenge result, and version 2 | `The verdict exposes its evidence and challenge review, then records an applied what-if as version 2.` |
 | `12-insufficient-evidence.png` | An input that produces INSUFFICIENT_EVIDENCE with missing gate reasons | `The system abstained and identified the missing evidence required for a verdict.` |
 | `13-trace-dashboard-drift.png` | Agent trace, AgenticOps dashboard, and drift report | `AgenticOps shows the run trace, aggregate metrics, and the measured drift status.` |

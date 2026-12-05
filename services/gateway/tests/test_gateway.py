@@ -70,7 +70,7 @@ def test_ui_route_serves_core_project_components_and_actions():
         assert f'id="{component_id}"' in page
 
     for action in (
-        "auth('register')", "saveProfile()", "discover()", "generateIdeas()",
+        "auth('register')", "saveProfile()", "discover()", "generateIdeas()", "id=\"runTrace\"",
         "validateIdea()", "compareRuns()", "loadOps()",
     ):
         assert action in page
