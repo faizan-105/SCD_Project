@@ -40,7 +40,7 @@ The browser calls only M1. M4 source collection and hosted scorer fallback use M
 | M2 | PostgreSQL profile/run storage, SQLite fallback, separate database/repository/service layers, migration helper, Redis cache backend for public fetches, retrieval and versioned/profile-keyed verdicts | `gateway/src/database.py`, `repositories.py`, `services.py`; `postgres` and `redis` manifests | [durability/cache measurements pending] |
 | M3 | Evidence retrieval, parallel scoring, deterministic verdict call, traces | `orchestrator` Deployment | [trace screenshot and replay evidence pending] |
 | M4 | HN/GitHub ingestion and optional Product Hunt connector | ingestion Job, daily CronJob, Compose profile | [credentials and 1,500-card run pending] |
-| M5 | Official API allow-list, pacing, cache, hosted model path | `tool-layer` Deployment | [NetworkPolicy and rate/cache measurements pending] |
+| M5 | Official API allow-list, pacing, cache, hosted model path | `tool-layer` Deployment | Egress smoke check captured in screenshot 09; rate/cache measurements pending |
 | M6 | Source cards, URL dedupe, optional Ollama embeddings, reciprocal-rank fusion, deterministic lexical reranking, source/date filters | `knowledge` Deployment with persistent volume | [embedding model, 20-query retrieval evaluation and measured quality pending] |
 | M7 | Niche clusters, six-month dated-card trend labels (25% change; 20-card saturation proxy), evidence-linked gaps | `analyst` Deployment | [measured niche coverage and trend review pending] |
 | M8 | Up to three Ollama hypothesis/gap-analysis/skeptic rounds, M12 local semantic evidence filter with lexical fallback, cited template fallback | `ideation` Deployment | Round-limit/citation/revision checks added to CI/Jenkins; local-model run and debate/rejection evaluation pending |
@@ -108,7 +108,7 @@ M13 stores JSONL records by run ID and exposes trace and recorded-tool replay en
 
 On 2026-12-01, the Docker Desktop Compose stack was built and started with 12 services. The gateway readiness endpoint returned `ready`; PostgreSQL, Redis, knowledge, and verdict reported healthy. Redis runs as its non-root UID because the image entrypoint could not switch users after all capabilities were dropped. The host Ollama service listed `llama3.2:3b` and `nomic-embed-text:latest`; a successful listing confirms availability, not model quality or latency. On 2026-12-05, Python `compileall`, Kubernetes Kustomize rendering, and YAML parsing for 20 manifests passed; the unit suites and GitHub Actions have not yet been run. The project persists Compose data under the repository's ignored `data/` directory. Capture the service table and gateway UI in the screenshot appendix.
 
-On 2026-12-05, the existing Minikube profile was restarted with Calico and metrics-server; all 12 project pods in `idea-validator` reached `1/1 Running`. The pod state is captured in screenshot 07. An analyst deployment restart and rollback both completed successfully, and the deployment returned to 1/1 available (screenshot 08). The enforcing NetworkPolicy checks, Kubernetes resource measurements, GitHub Actions and Jenkins runs, and protected-main configuration remain pending. Fill this section from the team's actual cluster and CI runs, including the resource request/limit rationale; do not infer those results from the manifests.
+On 2026-12-05, the existing Minikube profile was restarted with Calico and metrics-server; all 12 project pods in `idea-validator` reached `1/1 Running`. The pod state is captured in screenshot 07. An analyst deployment restart and rollback both completed successfully, and the deployment returned to 1/1 available (screenshot 08). On 2026-12-05, Calico NetworkPolicy enforcement was smoke-checked: a gateway request to example.com failed with `URLError`, while M5 reached the GitHub API with HTTP 200 (screenshot 09). Kubernetes resource measurements, GitHub Actions and Jenkins runs, and protected-main configuration remain pending. Fill this section from the team's actual cluster and CI runs, including the resource request/limit rationale; do not infer those results from the manifests.
 
 ## 8. Known limits and next steps
 
@@ -130,6 +130,13 @@ The Kubernetes workloads reached `1/1 Running` in Minikube.
 ![The analyst deployment rolled out and was rolled back successfully, returning to one available replica.](../screenshots/08-rollout-rollback.png)
 
 The analyst deployment completed a restart rollout, then a rollback, and returned to 1/1 available.
+
+
+### 09. Kubernetes network-policy enforcement
+
+![Gateway external HTTPS request was blocked while the M5 tool-layer reached GitHub with HTTP 200.](../screenshots/09-network-policy.png)
+
+A Calico-enforced smoke check blocked gateway egress and allowed M5 outbound HTTPS to GitHub.
 
 ### 10. Profile, Discover, and live validation trace
 
