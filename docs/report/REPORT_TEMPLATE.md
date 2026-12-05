@@ -32,7 +32,7 @@ flowchart LR
   L --> R[(M5 Redis cache)]
 ```
 
-The browser calls only M1. M4 source collection and hosted scorer fallback use M5 for outbound API calls. M6 stores source-linked cards and provides optional hybrid Ollama embedding retrieval with FTS5 fallback and local reranking. M3 collects evidence, calls six rubric dimensions in parallel, and passes scores to M11. M11 computes the verdict from fixed configuration; model output never decides the verdict. M13 records run traces and enforces per-run step, token, page, and cost limits. The diagram describes intended routing; verify the NetworkPolicy on Minikube and update the figure if runtime measurements reveal differences.
+The browser calls only M1. M4 source collection and hosted scorer fallback use M5 for outbound API calls. M6 stores source-linked cards and provides optional hybrid Ollama embedding retrieval with FTS5 fallback and local reranking. M3 retrieves evidence and checks the deterministic source/platform gate first; only sufficient evidence proceeds to six parallel rubric calls, then scores go to M11. M11 computes the verdict from fixed configuration; model output never decides the verdict. M13 records run traces and enforces per-run step, token, page, and cost limits. The diagram describes intended routing; verify the NetworkPolicy on Minikube and update the figure if runtime measurements reveal differences.
 
 | Module | Responsibility | Container / Kubernetes object | Evidence |
 |---|---|---|---|
@@ -78,11 +78,11 @@ The engine reports confidence, weakest dimension, sensitivity, and what-if candi
 
 | Source | Collection method | Cards retained | Date range | Notes |
 |---|---|---:|---|---|
-| Hacker News | Official Firebase API | [ ] | [ ] | [ ] |
-| GitHub | Official REST API | [ ] | [ ] | [ ] |
-| Product Hunt | Official GraphQL API | [ ] | [ ] | [ ] |
+| Hacker News | Official Firebase API | 30 | [published date range not measured] | Latest bounded pass: 24 duplicates and 1 dropped item after 1 source error. |
+| GitHub | Official REST API | 48 | [published date range not measured] | Latest bounded pass: 15 added and 10 duplicates. |
+| Product Hunt | Official GraphQL API | 0 | N/A | Disabled; no configured token in the measured run. |
 
-**Initial local seed collection (2026-12-03):** A bounded run requested 25 items per source from Hacker News and GitHub. It added 25 Hacker News cards and 25 GitHub cards, with zero duplicates, dropped items, or source errors. Product Hunt was disabled for this run. This 50-card seed batch was used to make the first local Discover flow testable; it does not meet the assignment's 1,500-card, three-source collection target. Record the final retained totals and date ranges from `/evidence/stats` after the full collection.
+**Local collection observations (2026-12-03 to 2026-12-05):** The first bounded run requested 25 items from Hacker News and GitHub and added 25 from each with no duplicates, drops, or errors. A later bounded pass added 15 GitHub cards, found 34 duplicates across the two sources, and dropped one Hacker News item after one source error. On 2026-12-05, `/stats` reported 78 retained cards (48 GitHub, 30 Hacker News), with all 78 indexed using `nomic-embed-text:latest` (100% embedding coverage). Product Hunt was disabled. This is a two-source, 78-card snapshot and does not meet the required 1,500-card, three-source target. A manual `education` retrieval smoke check returned three GitHub cards; this is not the required 20-query labeled retrieval evaluation. Published date ranges remain to be measured.
 
 **Retrieval evaluation:** Twenty queries and a Recall@k/MRR runner are prepared in `eval/retrieval/`. Hand-judged relevant card IDs and measured results are pending. The evaluator refuses unlabeled queries. M6 can use Ollama embeddings with reciprocal-rank fusion and a deterministic lexical reranker, with an FTS5 fallback when no embedding model is configured. Compare both modes on the same reviewed queries before claiming a quality improvement.
 
@@ -106,7 +106,7 @@ M13 stores JSONL records by run ID and exposes trace and recorded-tool replay en
 
 ## 7. Platform and delivery
 
-On 2026-12-01, the Docker Desktop Compose stack was built and started with 12 services. The gateway readiness endpoint returned `ready`; PostgreSQL, Redis, knowledge, and verdict reported healthy. Redis runs as its non-root UID because the image entrypoint could not switch users after all capabilities were dropped. The host Ollama service listed `llama3.2:3b` and `nomic-embed-text:latest`; a successful listing confirms availability, not model quality or latency. The project persists Compose data under the repository's ignored `data/` directory. Capture the service table and gateway UI in the screenshot appendix.
+On 2026-12-01, the Docker Desktop Compose stack was built and started with 12 services. The gateway readiness endpoint returned `ready`; PostgreSQL, Redis, knowledge, and verdict reported healthy. Redis runs as its non-root UID because the image entrypoint could not switch users after all capabilities were dropped. The host Ollama service listed `llama3.2:3b` and `nomic-embed-text:latest`; a successful listing confirms availability, not model quality or latency. On 2026-12-05, Python `compileall`, Kubernetes Kustomize rendering, and YAML parsing for 20 manifests passed; the unit suites and GitHub Actions have not yet been run. The project persists Compose data under the repository's ignored `data/` directory. Capture the service table and gateway UI in the screenshot appendix.
 
 Minikube deployment, the enforcing CNI and NetworkPolicy checks, Kubernetes resource measurements, GitHub Actions and Jenkins runs, rollout and rollback evidence, and protected-main configuration remain pending. Fill this section from the team's actual cluster and CI runs, including the resource request/limit rationale; do not infer those results from the manifests.
 
