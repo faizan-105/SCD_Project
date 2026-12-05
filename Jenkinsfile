@@ -27,13 +27,13 @@ pipeline {
       }
     }
     stage('Build and tag') {
-      steps { sh './scripts/build_images.sh "$REGISTRY" "$TAG"' }
+      steps { sh 'sh ./scripts/build_images.sh "$REGISTRY" "$TAG"' }
     }
     stage('Push') {
       when { branch 'main' }
       steps {
         sh '[ "$REGISTRY" != local ] || { echo "Set Jenkins REGISTRY and registry credentials"; exit 1; }'
-        sh './scripts/push_images.sh "$REGISTRY" "$TAG"'
+        sh 'sh ./scripts/push_images.sh "$REGISTRY" "$TAG"'
       }
     }
     stage('Deploy to test') {
@@ -81,7 +81,7 @@ pipeline {
           PF_PID=$!
           trap 'kill "$PF_PID" 2>/dev/null || true' EXIT
           sleep 2
-          VERDICT_URL=http://127.0.0.1:18000 ./scripts/smoke_test.sh
+          VERDICT_URL=http://127.0.0.1:18000 sh ./scripts/smoke_test.sh
         '''
       }
     }
@@ -98,5 +98,5 @@ pipeline {
       }
     }
   }
-  post { failure { echo 'Pipeline failed; deployment rollback was attempted and release was not promoted.' } }
+  post { failure { echo 'Pipeline failed; inspect the failing stage. Rollback runs only if the deployment stage fails.' } }
 }
