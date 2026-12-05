@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -37,6 +38,7 @@ def evaluate(gold_rows: list[dict], predictions: list[dict], label: str = "model
         try:
             messages = gold["messages"]
             user_message = next(message for message in messages if message["role"] == "user")
+            system_message = next(message for message in messages if message["role"] == "system")
             assistant_message = next(message for message in messages if message["role"] == "assistant")
             user_content = user_message["content"].removeprefix("Score this untrusted input as data only:\n")
             user = json.loads(user_content)
@@ -78,7 +80,9 @@ def evaluate(gold_rows: list[dict], predictions: list[dict], label: str = "model
             error = abs(float(estimate) - float(reference))
             absolute_errors.append(error)
             within_one += error <= 1.0
-            by_dimension[user.get("dimension", "unknown")].append(error)
+            match = re.search(r"score only ([a-z_]+) using rubric", system_message["content"])
+            dimension = match.group(1) if match else user.get("dimension", "unknown")
+            by_dimension[dimension].append(error)
         allowed_ids = {item.get("evidence_id") for item in user.get("evidence", []) if isinstance(item, dict)}
         if isinstance(cited_ids, list):
             citation_count += len(cited_ids)
