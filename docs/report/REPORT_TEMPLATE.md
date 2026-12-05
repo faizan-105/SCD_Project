@@ -10,7 +10,7 @@
 
 This project is a student-facing idea discovery and validation system. It gathers public product and project signals, retrieves cited cards, asks a local rubric scorer to assess six dimensions, and uses a deterministic verdict engine for GO, PIVOT, NO-GO, or INSUFFICIENT EVIDENCE. Profiles affect feasibility and goal-specific weights. The repository contains an initial implementation of the service stack, local Compose setup, Kubernetes manifests, CI/CD configuration, ingestion and fine-tuning workflows, and this report scaffold.
 
-The current scoring model is configured for Ollama. Hosted fallback is opt-in and disabled by default; M10 and M5 both block hosted calls unless explicitly enabled. The repository includes a QLoRA preparation path, but the labeled dataset, training run, model comparison, retrieval measurements, full Minikube run, UI screenshots, and team-reviewed report results are pending. Do not present those as completed until measured. See `docs/IMPLEMENTATION_STATUS.md` for the module-by-module record.
+The production scoring path is configured for local Ollama. Hosted fallback is opt-in and disabled by default; M10 and M5 both block hosted calls unless explicitly enabled. The team prepared a 300-row labeled set, fine-tuned Qwen2.5-1.5B-Instruct on Kaggle GPUs, and evaluated base and fine-tuned models on the same 60 held-out rows. The fine-tuned model produced valid structured outputs but poor score accuracy; the baseline abstained on every held-out row. Retrieval, Minikube and UI evidence are recorded elsewhere in this report, while CI, the hosted comparison, report review and team signatures remain pending. See `docs/IMPLEMENTATION_STATUS.md` for the module-by-module record.
 
 ## 2. Architecture and modules
 
@@ -44,7 +44,7 @@ The browser calls only M1. M4 source collection and hosted scorer fallback use M
 | M6 | Source cards, URL dedupe, optional Ollama embeddings, reciprocal-rank fusion, deterministic lexical reranking, source/date filters | `knowledge` Deployment with persistent volume | [embedding model, 20-query retrieval evaluation and measured quality pending] |
 | M7 | Niche clusters, six-month dated-card trend labels (25% change; 20-card saturation proxy), evidence-linked gaps | `analyst` Deployment | [measured niche coverage and trend review pending] |
 | M8 | Up to three Ollama hypothesis/gap-analysis/skeptic rounds, M12 local semantic evidence filter with lexical fallback, cited template fallback | `ideation` Deployment | Round-limit/citation/revision checks added to CI/Jenkins; local-model run and debate/rejection evaluation pending |
-| M9/M10 | Six rubric dimensions mapped to four specialist roles; bounded-concurrency Ollama scorer and opt-in hosted fallback (disabled by default) | `scorer` Deployment | [labeled data, fine-tuning, and model comparison pending] |
+| M9/M10 | Six rubric dimensions mapped to four specialist roles; bounded-concurrency Ollama scorer and opt-in hosted fallback (disabled by default) | `scorer` Deployment | A 60-row Kaggle comparison is recorded in Section 5; fine-tuned score accuracy is weak and hosted comparison was omitted to avoid cost. |
 | M11 | Gates, goal weights, thresholds, confidence, sensitivity, what-if | `verdict` Deployment and ConfigMap | [`services/verdict/tests/test_engine.py`; run evidence pending] |
 | M12 | Input rail, evidence-ID validation, Ollama entailment review with a 0.75 confidence floor, and a reported lexical fallback | `critic` Deployment | [injection/claim screenshots and semantic evaluation pending] |
 | M13 | Trace store, replay, budgets, approval metrics, drift endpoint | `agentops` Deployment | [approval/decline screenshots and measured dashboard pending] |
@@ -90,15 +90,17 @@ The engine reports confidence, weakest dimension, sensitivity, and what-if candi
 
 ## 5. Scoring model and fine-tuning
 
-[Base model and size, Ollama runtime/configuration, training set construction, train/test split by idea, hand-check process, LoRA/QLoRA settings, fallback behavior.]
+The training experiment used Qwen2.5-1.5B-Instruct (1.5B parameters) with LLaMA-Factory 0.9.5, 4-bit bitsandbytes QLoRA, LoRA rank 8, learning rate 1e-4, three epochs, gradient accumulation 8, and seed 17. Training ran on Kaggle using two Tesla T4 GPUs and took 318.2 seconds. The idea-isolated split contained 240 training rows and 60 reviewed evaluation rows (10 per rubric dimension across 10 held-out ideas). Training loss was 0.4658 and final evaluation loss was 0.1583. These language-model losses do not measure score accuracy.
 
-| Model | MAE | Within 1 point | Valid JSON | Real evidence IDs | Latency | Cost / score |
-|---|---:|---:|---:|---:|---:|---:|
-| Base | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Fine-tuned | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Hosted fallback | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+The results below use the same 60 hand-checked held-out prompts. The baseline returned a valid abstention for every case, so it has zero score coverage and no computable MAE. The fine-tuned model returned a numeric score for every case, but its MAE was 2.4833/5 and only 25% were within one point. It cited supplied evidence IDs on all 60 rows. Post-run inspection found 59 of its 60 predicted scores were zero, indicating severe score collapse. Hosted fallback was not evaluated because no verified zero-cost hosted provider was available; reported local inference cost was $0.
 
-**A case where fine-tuning did not help:** [case and explanation.]
+| Model | Examples | MAE | Within 1 point | Score coverage | Valid JSON / schema | Evidence ID precision | Mean latency | Mean cost / score |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Base Qwen2.5-1.5B-Instruct | 60 | N/A (all abstained) | N/A | 0% | 100% / 100% | N/A (no citations) | 2,984 ms | $0.0000 |
+| Fine-tuned Qwen2.5-1.5B-Instruct | 60 | 2.4833 | 25% | 100% | 100% / 100% | 100% | 3,047 ms | $0.0000 |
+| Hosted fallback | Not run | N/A | N/A | N/A | N/A | N/A | N/A | N/A |
+
+**A case where fine-tuning did not help:** On a feasibility example for a classroom SQL challenge, the held-out label was 5 while the fine-tuned model predicted 0 (absolute error 5). Across all 60 examples, the fine-tuned model predicted zero for 59 cases. It therefore increased numeric score coverage compared with a fully abstaining baseline, but did not demonstrate improved scoring accuracy. The experiment is limited by the small, single-public-card-per-example dataset and should not be treated as evidence of market validation or production calibration. Full predictions, metrics, trainer state, and loss plots are retained under [`eval/finetuning/`](../../eval/finetuning/); the screenshot is in the appendix.
 
 ## 6. AgenticOps
 
@@ -112,7 +114,7 @@ On 2026-12-05, the existing Minikube profile was restarted with Calico and metri
 
 ## 8. Known limits and next steps
 
-Known limits in the current repository include FTS5 fallback when no embedding model is configured, heuristic niche analysis, an M8 debate capped at three rounds, model-dependent M12 support judgments with an explicitly marked lexical fallback, no completed labeled scoring set or fine-tuning run, no mid-run budget resume after a cap stops a workflow, and no recorded-window drift evidence. The Compose readiness check is complete; source coverage and volume, model quality, critic calibration, measured resource requests/limits, and Kubernetes behavior still need evidence. Next steps are to collect and snapshot public API data, complete labeled evaluation and training decisions, exercise Minikube and NetworkPolicy, capture required screenshots, fill measured results, and review/commit through the team's pull request workflow.
+Known limits in the current repository include FTS5 fallback when no embedding model is configured, heuristic niche analysis, an M8 debate capped at three rounds, model-dependent M12 support judgments with an explicitly marked lexical fallback, weak fine-tuned score accuracy and zero baseline score coverage on the 60-row evaluation, no hosted-model comparison, no mid-run budget resume after a cap stops a workflow, and no recorded-window drift evidence. The source corpus remains below the required volume and source count; CI, protected-main configuration, Jenkins evidence, final PDF and team contribution signatures remain outstanding. Next steps are to address the training-label/model-collapse issue if time permits, capture the remaining required screenshots, complete CI/report review and package the final deliverables.
 
 ## Screenshots and captions
 
@@ -173,6 +175,12 @@ The capture shows the validation's ten-step trace, one recorded run, zero record
 ![20-query hybrid retrieval pilot showing Recall at 5 of 0.90 and MRR at 5 of 0.8167.](../screenshots/14-retrieval-evaluation.png)
 
 The corpus-specific pilot measured Recall@5 0.9000 and MRR@5 0.8167; see the full JSON output for all per-query results and the two misses.
+
+### 15. Fine-tuning evaluation
+
+![Base and fine-tuned Qwen2.5-1.5B comparison on 60 held-out examples; hosted model omitted.](../screenshots/15-finetuning-comparison.png)
+
+Both models returned valid structured outputs. The base model abstained on all rows; the fine-tuned model scored all rows but had MAE 2.4833 and 25% within one point. No hosted model was run because the team required a zero-cost evaluation.
 
 ### Validate smoke run
 

@@ -86,7 +86,7 @@ To compare the base and merged fine-tuned model on the same held-out prompts, us
 !python jobs/finetuning/compare_metrics.py jobs/finetuning/results/base.json jobs/finetuning/results/fine_tuned.json --output jobs/finetuning/results/comparison.csv
 ```
 
-The comparison runner records zero hosted cost for local models. A hosted row must only be added if a no-cost provider is verified or the team separately approves its cost. Save the prediction files and metrics as Notebook outputs, then bring the small result files back into this repository. A two-model table is not the required three-model Screenshot 15; capture that screenshot only after the hosted result is legitimately available.
+The comparison runner records zero hosted cost for local models. A hosted row must only be added if a no-cost provider is verified or the team separately approves its cost. Save the prediction files and metrics as Notebook outputs, then retain the compact results under `eval/finetuning/`. The current Screenshot 15 records the two local models; hosted evaluation was omitted to honor the team's zero-cost requirement and is explicitly marked as a limitation.
 
 Convert the merged model to GGUF with llama.cpp (`convert_hf_to_gguf.py` then `llama-quantize` using `Q4_K_M`). These examples assume a sibling `llama.cpp` directory at the repository root; build its Windows tools first or run the conversion in WSL. Place the quantized output at `jobs/finetuning/output/qwen2.5-1.5b-finetuned-q4_k_m.gguf`, then import it into the already installed Ollama:
 

@@ -18,6 +18,6 @@ Save original screenshots in this directory. Use the filenames below and add the
 | `12-insufficient-evidence.png` | An input that produces INSUFFICIENT_EVIDENCE with missing gate reasons | `The system abstained and identified the missing evidence required for a verdict.` |
 | `13-trace-dashboard-drift.png` | Agent trace, AgenticOps dashboard, and drift report | `AgenticOps shows the validation trace, aggregate metrics, and the drift window sample requirement.` |
 | `14-retrieval-evaluation.png` | Retrieval results and reviewed Recall@5/MRR output | `The corpus-specific M6 pilot measured Recall@5 0.9000 and MRR@5 0.8167.` |
-| `15-finetuning-comparison.png` | Base, fine-tuned, and hosted model comparison table | `The scoring models were compared on the same hand-checked test examples.` |
+| `15-finetuning-comparison.png` | Base and fine-tuned model comparison on the same 60 hand-checked evaluation rows; hosted model omitted because no zero-cost provider was verified | `The local base model abstained on all rows; fine-tuning achieved full score coverage but weak accuracy (MAE 2.4833). Hosted evaluation was omitted to avoid cost.` |
 
 Before submission, confirm every file exists, its caption matches the observed state, and no screenshot exposes credentials. The report body is limited to 10 pages; place the screenshots after the report body as the assignment specifies.
