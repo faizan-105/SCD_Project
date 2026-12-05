@@ -19,6 +19,23 @@ def read_jsonl(path: Path):
     return rows
 
 
+def parse_model_output(raw):
+    """Extract the first JSON object from plain, fenced, or explanatory output."""
+    if not isinstance(raw, str):
+        return None
+    decoder = json.JSONDecoder()
+    for offset, char in enumerate(raw):
+        if char != "{":
+            continue
+        try:
+            value, _ = decoder.raw_decode(raw[offset:])
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict):
+            return value
+    return None
+
+
 def evaluate(gold_rows: list[dict], predictions: list[dict], label: str = "model") -> dict:
     if len(gold_rows) != len(predictions):
         raise ValueError(f"Evaluation count mismatch: {len(gold_rows)} gold vs {len(predictions)} predictions")
@@ -48,26 +65,21 @@ def evaluate(gold_rows: list[dict], predictions: list[dict], label: str = "model
         if not isinstance(prediction, dict):
             prediction = {}
         raw = prediction.get("raw")
-        actual = {}
-        parsed_json = False
-        if isinstance(raw, str):
-            try:
-                parsed = json.loads(raw)
-                valid_json += 1
-                parsed_json = True
-                if isinstance(parsed, dict):
-                    actual = parsed
-            except json.JSONDecodeError:
-                pass
-        if not parsed_json:
+        actual = parse_model_output(raw)
+        if actual is None:
             invalid_json_rows.append(index)
+            actual = {}
+        else:
+            valid_json += 1
         estimate = actual.get("score")
         reference = expected["score"]
         confidence = actual.get("confidence")
         cited_ids = actual.get("evidence_ids", [])
         reason = actual.get("reason")
-        schema_ok = (isinstance(estimate, (int, float)) and not isinstance(estimate, bool)
-                     and math.isfinite(estimate) and 0 <= estimate <= 5
+        numeric_score = (isinstance(estimate, (int, float)) and not isinstance(estimate, bool)
+                         and math.isfinite(estimate) and 0 <= estimate <= 5)
+        abstention = estimate is None and confidence == 0 and cited_ids == []
+        schema_ok = ((numeric_score or abstention)
                      and isinstance(confidence, (int, float)) and not isinstance(confidence, bool)
                      and math.isfinite(confidence) and 0 <= confidence <= 1
                      and isinstance(cited_ids, list) and all(isinstance(item, str) for item in cited_ids)
