@@ -34,6 +34,7 @@ app = FastAPI(title="M3 Workflow Orchestrator", version="1.0.0")
 class ValidateRequest(BaseModel):
     run_id: str | None = Field(default=None, pattern=r"^run_[a-f0-9]{12}$")
     idea: str = Field(min_length=5, max_length=5000)
+    retrieval_query: str | None = Field(default=None, min_length=2, max_length=300)
     goal: str = "course_project"
     available_hours: float = Field(gt=0)
     estimated_hours: float = Field(ge=0)
@@ -125,7 +126,7 @@ async def validate(req: ValidateRequest):
     run_id = req.run_id or f"run_{uuid.uuid4().hex[:12]}"
     async with httpx.AsyncClient(timeout=30) as client:
         start = time.perf_counter()
-        query = req.idea[:300]
+        query = (req.retrieval_query or req.idea)[:300]
         await trace(client, run_id, 1, "knowledge_retriever", "event", "knowledge.search",
                     query, "started")
         evidence_response, evidence_retries = await safe_request(

@@ -530,7 +530,10 @@ async def whatif(idea_id: str, body: WhatIfBody, email: str = Depends(current_us
     row, previous = owned_run(email, idea_id)
     profile = Profile.model_validate_json(row["profile_json"])
     idea = row["idea"] + "\nProposed change: " + body.change
-    result = await workflow(idea, profile, body.estimated_hours)
+    # Keep evidence retrieval tied to the original problem. The proposed change is
+    # assessed against that evidence, but should not distort retrieval into unrelated
+    # sources (which can unexpectedly trigger six slow local scorer calls).
+    result = await workflow(idea, profile, body.estimated_hours, retrieval_query=row["idea"][:300])
     result["estimated_hours"] = body.estimated_hours
     if previous.get("challenge_review"):
         result["challenge_review"] = previous["challenge_review"]

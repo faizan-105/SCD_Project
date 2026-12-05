@@ -124,6 +124,12 @@ Capture and caption the required evidence using [the screenshot checklist](../sc
 
 The signed-in profile drives discovery while the UI records agent activity and spend as the run proceeds.
 
+### 11. Verdict, challenge, and what-if
+
+![The run history shows the rejected demand-pain challenge retained on the original run and the revised idea saved as version 2.](../screenshots/11-verdict-challenge-whatif.png)
+
+The unsupported challenge was rejected by the lexical overlap fallback, and the proposed revision was saved as version 2.
+
 ### 12. Insufficient evidence
 
 ![Discover correctly abstains when all eight retrieved cards come from GitHub.](../screenshots/12-insufficient-evidence.png)
