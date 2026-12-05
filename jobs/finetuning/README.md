@@ -8,6 +8,22 @@ The preparation step validates labels and reserves at least 60 `hand_checked=tru
 
 `evidence_json` and `evidence_ids_json` are JSON arrays. Evidence objects must contain `evidence_id`, `card_id`, `quote`, `source`, and `url`; every target ID must exist in the supplied objects. `profile_json` is optional and defaults to `{}`. Example dimensions are the six rubric keys in `services/scorer/rubrics/`. Scores must be 0–5 and confidence 0–1. Hand-check examples should have labels reviewed by a team member against the cited public evidence.
 
+## Generate and review local draft labels
+
+With the Compose knowledge database available and local Ollama serving `llama3.2:3b`, run:
+
+```powershell
+python jobs/finetuning/generate_draft_labels.py
+```
+
+The script selects 50 available public cards and writes 300 provisional rows (six rubric dimensions per card) to the ignored project-local path `jobs/finetuning/data/score_examples_draft.csv`. These are model-proposed labels, not ground truth; each idea uses one public card, so the labels are not sufficient to claim market validation. Existing complete idea rows are preserved on reruns. Review the 60 rows marked `HOLDOUT_CANDIDATE` against each card's URL and correct scores/reasons where needed. Set `hand_checked=true` only for rows a teammate has actually reviewed. The remaining 240 `TRAIN_CANDIDATE` rows are not used as the held-out evaluation set.
+
+Once at least 60 rows covering all six dimensions have been reviewed, prepare the idea-isolated train/evaluation files with the command below. The script will refuse to proceed if the review or row-count requirements are unmet.
+
+```powershell
+python jobs/finetuning/prepare_dataset.py jobs/finetuning/data/score_examples_draft.csv
+```
+
 ## Prepare and train
 
 ```powershell
