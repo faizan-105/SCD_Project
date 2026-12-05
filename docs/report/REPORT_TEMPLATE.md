@@ -162,6 +162,12 @@ The following two screenshots show the other independently assessed Discover can
 
 ![Third education candidate: distinct run and evidence set, same platform gate.](../screenshots/12-insufficient-evidence-candidate-3.png)
 
+### 13. AgenticOps metrics snapshot (partial)
+
+![AgenticOps dashboard snapshot showing one run, ten steps, zero recorded cost, and zero errors.](../screenshots/13-agenticops-metrics-partial.png)
+
+This early snapshot shows one run and ten steps. The displayed drift dimensions are empty with a 10-sample-per-window minimum; drift quality is not yet evaluated. The agent trace is not visible in this capture, so the combined screenshot 13 remains pending.
+
 ### Validate smoke run
 
 ![A user-submitted student assignment tool idea is validated and abstains because its retrieved evidence is from one platform.](../screenshots/validate-insufficient-evidence.png)
