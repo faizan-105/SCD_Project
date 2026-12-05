@@ -123,3 +123,9 @@ Capture and caption the required evidence using [the screenshot checklist](../sc
 ![Discover correctly abstains when all eight retrieved cards come from GitHub.](../screenshots/12-insufficient-evidence.png)
 
 The system abstained and identified the missing evidence required for a verdict.
+
+The following two screenshots show the other independently assessed Discover candidates. Their run IDs and evidence repositories differ; each correctly receives the same evidence-gate verdict because its retrieved evidence is also limited to GitHub.
+
+![Second education candidate: distinct run and evidence set, same platform gate.](../screenshots/12-insufficient-evidence-candidate-2.png)
+
+![Third education candidate: distinct run and evidence set, same platform gate.](../screenshots/12-insufficient-evidence-candidate-3.png)
