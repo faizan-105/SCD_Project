@@ -1,3 +1,3 @@
 # Merge conflict exercise
 
-Conflict exercise owner: starter line.
+Conflict exercise owner: Abdul Mueed.
