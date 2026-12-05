@@ -11,7 +11,7 @@
   "evidence_id_precision": null,
   "valid_evidence_ids": 0,
   "cited_evidence_ids": 0,
-  "mean_latency_ms": 2984.1,
+  "mean_latency_ms": 2969.7,
   "mean_cost_usd": 0.0,
   "mae_by_dimension": {}
 }

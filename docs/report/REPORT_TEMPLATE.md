@@ -92,17 +92,17 @@ The engine reports confidence, weakest dimension, sensitivity, and what-if candi
 
 The training experiment used Qwen2.5-1.5B-Instruct (1.5B parameters) with LLaMA-Factory 0.9.5, 4-bit bitsandbytes QLoRA, LoRA rank 8, learning rate 1e-4, three epochs, gradient accumulation 8, and seed 17. Training ran on Kaggle using two Tesla T4 GPUs and took 318.2 seconds. The idea-isolated split contained 240 training rows and 60 reviewed evaluation rows (10 per rubric dimension across 10 held-out ideas). Training loss was 0.4658 and final evaluation loss was 0.1583. These language-model losses do not measure score accuracy.
 
-The results below use the same 60 hand-checked held-out prompts. The baseline returned a valid abstention for every case, so it has zero score coverage and no computable MAE. The fine-tuned model returned a numeric score for every case, but its MAE was 2.4833/5 and only 25% were within one point. It cited supplied evidence IDs on all 60 rows. Post-run inspection found 59 of its 60 predicted scores were zero, indicating severe score collapse. A label audit also found the original split placed all three learning-dimension score-4 examples in evaluation and none in training; 27 of the 40 learning training labels were zero. The split generator now preserves at least one training example for every observed dimension/score label, and a new idea-isolated split candidate is prepared locally but has not been retrained or evaluated. The results below remain tied to the original split. Hosted fallback was not evaluated because no verified zero-cost hosted provider was available; reported local inference cost was $0.
+The revised results below use the same 60 hand-checked held-out prompts for both models, with a revised idea-isolated split that preserves observed dimension/score labels in training. The baseline returned a valid abstention for every case, so it has zero score coverage and no computable MAE. The fine-tuned model returned valid JSON on all 60, with a valid numeric score schema and score coverage on 59 (98.3%). Its MAE was 2.1186/5 and 35.6% were within one point; supplied evidence-ID precision was 100%. One row (46) failed score-schema validation. This improves on the first split's MAE of 2.4833 and 25% within one point, but accuracy is still weak. A label audit had found the original split placed all three learning-dimension score-4 examples in evaluation and none in training; the split generator now preserves at least one training example for each observed dimension/score label. Hosted fallback was not evaluated because no verified zero-cost hosted provider was available; reported local inference cost was $0.
 
 | Model | Examples | MAE | Within 1 point | Score coverage | Valid JSON / schema | Evidence ID precision | Mean latency | Mean cost / score |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Base Qwen2.5-1.5B-Instruct | 60 | N/A (all abstained) | N/A | 0% | 100% / 100% | N/A (no citations) | 2,984 ms | $0.0000 |
-| Fine-tuned Qwen2.5-1.5B-Instruct | 60 | 2.4833 | 25% | 100% | 100% / 100% | 100% | 3,047 ms | $0.0000 |
+| Fine-tuned Qwen2.5-1.5B-Instruct | 60 | 2.1186 | 35.6% | 98.3% | 100% / 98.3% | 100% | 3,057 ms | $0.0000 |
 | Hosted fallback | Not run | N/A | N/A | N/A | N/A | N/A | N/A | N/A |
 
-**A case where fine-tuning did not help:** On a feasibility example for a classroom SQL challenge, the held-out label was 5 while the fine-tuned model predicted 0 (absolute error 5). Across all 60 examples, the fine-tuned model predicted zero for 59 cases. It therefore increased numeric score coverage compared with a fully abstaining baseline, but did not demonstrate improved scoring accuracy. The experiment is limited by the small, single-public-card-per-example dataset and should not be treated as evidence of market validation or production calibration. Full predictions, metrics, trainer state, and loss plots are retained under [`eval/finetuning/`](../../eval/finetuning/); the screenshot is in the appendix.
+Fine-tuned MAE by rubric dimension was demand pain 1.8, competition 2.0, differentiation 1.9, feasibility 3.11, risk 2.4, and learning 1.6. One output (row 46) failed score-schema validation. The experiment is limited by the small, single-public-card-per-example dataset and should not be treated as evidence of market validation or production calibration. Full predictions, metrics, trainer state, and loss plots are retained under [`eval/finetuning/`](../../eval/finetuning/); replace the comparison screenshot with the revised Kaggle result before final submission.
 
-Fine-tuned MAE by rubric dimension was demand pain 2.1, competition 2.3, differentiation 2.2, feasibility 3.6, risk 2.7, and learning 2.0. Per-split label counts are in [`label_distribution.csv`](../../eval/finetuning/label_distribution.csv). The score-coverage guard and candidate split are intended for a follow-up experiment; they do not change the metrics already reported.
+Per-split label counts are in [`label_distribution.csv`](../../eval/finetuning/label_distribution.csv). The revised run used the score-coverage candidate split after its local label-distribution guard was added.
 
 ## 6. AgenticOps
 
@@ -182,7 +182,7 @@ The corpus-specific pilot measured Recall@5 0.9000 and MRR@5 0.8167; see the ful
 
 ![Base and fine-tuned Qwen2.5-1.5B comparison on 60 held-out examples; hosted model omitted.](../screenshots/15-finetuning-comparison.png)
 
-Both models returned valid structured outputs. The base model abstained on all rows; the fine-tuned model scored all rows but had MAE 2.4833 and 25% within one point. No hosted model was run because the team required a zero-cost evaluation.
+The base model abstained on all rows. The fine-tuned model had 98.3% score coverage, MAE 2.1186, and 35.6% within one point; one response failed score-schema validation. No hosted model was run because the team required a zero-cost evaluation.
 
 ### Validate smoke run
 
