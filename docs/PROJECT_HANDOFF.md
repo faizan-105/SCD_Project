@@ -14,12 +14,12 @@
 | Application and service implementation | Substantially implemented | Idea discovery, validation, evidence, scoring, verdict, accounts/profile/history, and operational features exist in the repository. See implementation status for the per-module record. |
 | Docker Compose | Available | The multi-service stack was used locally. The current final handoff does not claim a new end-to-end Compose run. |
 | Kubernetes / Minikube | Demonstrated locally | The user brought the Minikube cluster back up; all 12 application pods later reached `1/1 Running`. A deployment restart and rollback were also demonstrated. |
-| GitHub Actions | **Passed** | PR #1 was merged. The latest check screen showed 13/13 successful checks: 12 Docker build/scan matrix jobs and one quality job. |
+| GitHub Actions | **Passed on PR #1; finalization PR pending** | PR #1 was merged with 13/13 successful checks. Commit `64de89e` is pushed to `docs/finalization-runbook`; it needs a follow-up PR before GitHub Actions can validate this batch. |
 | Main branch protection | **Active** | A main ruleset requires a pull request, one approval, `quality`, and all 12 Docker checks. Force pushes are blocked and deletions are restricted. |
 | Retrieval evaluation (M6) | Pilot completed; broader validation pending | The 20-query corpus-grounded pilot reported Recall@5 `0.9000` and MRR@5 `0.8167`. It is exploratory, not an independent benchmark. |
 | Fine-tuning (M10) | Training and revised evaluation completed | Kaggle/Tesla T4 training, adapter merge, base/fine-tuned predictions, metrics, and evidence files were collected. The model is not yet accurate enough to present as production-ready. |
 | Verdict evaluation (M11) | Synthetic branch demo completed; human-case validation pending | Deterministic verdict and what-if logic/tests exist. A 20-case synthetic fixture with 100 fictional student-like responses exercised four branches with 20/20 intended branch alignments; it reports no accuracy and is not a human-labeled evaluation. The public-research idea set is in `eval/verdict/REAL_WORLD_RESEARCH_20_IDEAS.md`. A real reviewed gold verdict set, meaningful before/after comparison, and false-GO analysis still require human labels/local evidence. |
-| Jenkins | **Feature-branch build passed** | Jenkins build #3 on commit `dbd5757` passed checks and built/tagged all 12 local images. Push, Deploy, Smoke, and nightly evaluation were correctly skipped on this non-main branch. Main-branch delivery has not been run. |
+| Jenkins | **Feature-branch build passed; new pipeline edits pending run** | Jenkins build #3 on `dbd5757` passed checks and built/tagged all 12 local images. Commit `64de89e` adds pipeline fixes but has not yet been run in Jenkins. Main-branch delivery has not been run. |
 | Final report | Updated draft reviewed and approved by the team | `output/pdf/Idea_Generator_Report_UPDATED_DRAFT.pdf` has a five-page report body followed by screenshot appendices (30 pages total) and was rendered for visual review. Signature lines remain blank for the team to sign manually. |
 | Contributions and signatures | Approximate hours approved; signatures remain blank | The team reports approximately 30 hours each (~60 total); participant names and IDs are listed, while the signature cells are intentionally blank. Reconcile Abdul's work with the Git history, which currently records commits under Faizan. |
 | Overall remaining estimate | **About 20–30%** | Rough judgment of submission and verification work remaining, not a rubric score. The core implementation is much further along than the final evaluation, Jenkins demonstration, report, and evidence packaging. |
@@ -85,7 +85,7 @@ This is a chronological summary of the full work discussed here. It records outc
 
 ### F. Report, evidence screenshots, Jenkins, and team paperwork
 
-26. The user asked to fill the report and prepare remaining artifacts. `docs/IMPLEMENTATION_STATUS.md`, `docs/report/REPORT_TEMPLATE.md`, screenshot tracking, and `docs/VIVA_PREP.md` were updated locally. The team later reported approximately 30 project hours per member. The updated PDF draft was generated and visually checked; joint review remains.
+26. The user asked to fill the report and prepare remaining artifacts. `docs/IMPLEMENTATION_STATUS.md`, `docs/report/REPORT_TEMPLATE.md`, screenshot tracking, and `docs/VIVA_PREP.md` were updated. The team reports approximately 30 project hours per member. The updated PDF draft was generated, visually checked, and approved by the team; signature cells remain blank for manual signing.
 27. A stale cover-only overlay in `output/pdf/Idea_Generator_Report_DRAFT.pdf` was reverted to the last tracked draft. Do not submit that PDF as final without rebuilding and checking it.
 28. The user stated team members Faizan Ahmed (24I-3145) and Abdul Mueed (24I-3084) share contributions and hours equally. The team reports approximately 30 hours each (~60 total); names and IDs are listed, and signature cells remain blank for manual signatures as requested. The current commit history is under Faizan’s identity, so actual work/authorship should still be reconciled before submission.
 29. The user said they do not have a university Jenkins URL. A **local** Jenkins Docker-in-Docker setup was prepared under `jenkins/local/`, with a README, custom Jenkins Dockerfile, and Compose file. At first the Docker Desktop API was inaccessible to the assistant and no container was running; the user later configured Jenkins locally.
@@ -120,22 +120,15 @@ Fine-tuning improved structured score coverage, but a 2.12/5 average absolute er
 - Fine-tuning evaluation artifacts added before the PR merge are on GitHub. The latest local-only documentation and Jenkins setup described below are **not** on `main`.
 - The `docs/finalization-runbook` branch remains in local/remote refs. No instruction in this handoff asks to delete it.
 
-### Local Git state at handoff preparation
+### Current Git state
 
-Local branch: `docs/finalization-runbook` at `dbd5757` before this approved finalization batch. The approved batch contains the updated report and PDF, contribution record, screenshot evidence, M11 synthetic/public-research artifacts, Jenkins local setup, and CI/CD/Kubernetes fixes. These are staged locally for the follow-up PR and are not yet on GitHub `main`.
+Local branch: `docs/finalization-runbook` at `64de89e`, pushed to `origin/docs/finalization-runbook`. The approved batch contains the updated report/PDF, contribution record, screenshots, M11 synthetic/public-research artifacts, Jenkins local setup, and CI/CD/Kubernetes fixes. It is on the remote feature branch but not merged into `main`; no follow-up PR has been opened yet.
 
 ```text
- M docs/CONTRIBUTIONS.md
- M docs/IMPLEMENTATION_STATUS.md
- M docs/report/REPORT_TEMPLATE.md
- M docs/screenshots/README.md
-?? docs/VIVA_PREP.md
-?? docs/screenshots/01-protected-main-pr.png
-?? docs/screenshots/03-github-actions-green.png
-?? jenkins/
+64de89e Finalize report, handoff, and CI artifacts
 ```
 
-The team has approved the report contents and the team-reported 50/50 contribution split (approximately 30 hours each). Participant names/IDs are listed, and signature cells are blank for manual signing as requested. `git diff --check` passes for text changes after converting intentional Markdown line breaks to `<br>`; the generated PDF is treated as a binary artifact. Kubernetes YAML parsing passed. Jenkins build #3 is verified from the supplied console log. The follow-up Jenkinsfile updates the `public-scout` CronJob image, skips nightly evaluation when its ConfigMap is absent, and the evaluation CronJob mounts `baseline.json`; these changes still need a Jenkins run.
+The team has approved the report contents and the team-reported 50/50 contribution split (approximately 30 hours each). Participant names/IDs are listed, and signature cells are blank for manual signing as requested. `git diff --check` passed before commit, and Kubernetes YAML parsing passed. Jenkins build #3 is verified from the supplied console log. Commit `64de89e` updates the `public-scout` CronJob image, makes Jenkins skip nightly evaluation when its ConfigMap is absent, and mounts `baseline.json` in the evaluation CronJob; these changes still need a Jenkins run and PR checks.
 
 ### Key directories and artifacts
 
@@ -195,20 +188,20 @@ The project’s screenshot guide is `docs/screenshots/README.md`. Existing captu
 6. **Close screenshot gap 02 only if required.** The team reports no merge-conflict PR occurred; leave the screenshot absent unless completing a genuine conflict-resolution PR. Screenshots 04 and 06 now preserve the actual earlier GitHub Actions and Jenkins failures.
 7. **Expand M6 retrieval evaluation.** Build or review an independently curated query/label set, report the two current misses, and compare hybrid retrieval with FTS5 on identical queries and snapshot. Keep the existing 20-query numbers labeled as a pilot.
 8. **Strengthen evidence ingestion** if time allows: add a third usable platform (Product Hunt requires credentials or choose another allowed public source), increase the corpus toward the documented target, deduplicate, refresh embeddings, and re-run the education/student-deadline validation. If this cannot be completed, report the 78-card/2-platform limitation clearly and retain `INSUFFICIENT_EVIDENCE` as the correct outcome.
-9. **Review the updated report and PDF.** The report body is five pages, within the 10-page limit, followed by the evidence appendix. Faizan and Abdul should confirm the wording, team-hours statement, any required signature format, and the synthetic M11 limitation before preparing a submission copy.
+9. **Complete report sign-off.** The five-page report body and screenshot appendix were reviewed and approved by Faizan and Abdul. Sign the contribution sheet manually and confirm any separate signature format required by the course before preparing a submission copy.
 
 ### Priority 3 — Contributions, Git, and release cleanup
 
 10. **Contribution record.** Faizan and Abdul approved the team-reported 50/50 split and approximately 30 hours each. Names and IDs are listed; signature lines remain blank for manual signing. Keep actual Git authorship history intact.
-11. **Publish the approved batch.** Commit and push the staged report, evidence, M11 synthetic/public-research artifacts, Jenkins setup, and pipeline fixes to `docs/finalization-runbook`. Open a follow-up PR to `main`; the main ruleset requires one human approval, `quality`, and all 12 Docker checks. Do not bypass the ruleset with a direct main push.
+11. **Publish the approved batch.** Commit `64de89e` has been pushed to `docs/finalization-runbook`. Open a follow-up PR to `main`; the main ruleset requires one human approval, `quality`, and all 12 Docker checks. Do not bypass the ruleset with a direct main push.
 12. **Run Jenkins build #4 on the updated feature branch.** In the existing multibranch job, scan the repository, select `docs/finalization-runbook`, and build it. This validates Checks and local Build/tag. Push/Deploy/Smoke remain main-only and require a registry plus Jenkins Kubernetes context.
 13. **Final clean-room check.** Once GitHub checks pass, confirm the PDF and screenshots in the PR, check that evidence is accurately described as synthetic/public-source where appropriate, then merge using the protected-branch review flow.
 
 ## 8. Exact immediate actions
 
-1. The approved local batch is staged on `docs/finalization-runbook`, based on `dbd5757`. Publish it as a follow-up PR; do not push directly to protected `main`.
-2. After the branch is pushed, open the existing local Jenkins multibranch job at `http://localhost:18080`, choose **Scan Repository Now**, then build `docs/finalization-runbook`. Capture the updated build result. Build #3 is green for the earlier commit; it does not validate the new pipeline edits.
-3. GitHub Actions should run on the follow-up PR. Wait for `quality` and all 12 Docker checks; the older 13/13 green screenshot is evidence for the earlier PR, not this finalization batch.
+1. Commit `64de89e` has been pushed to `docs/finalization-runbook`. Open the follow-up PR using `https://github.com/faizan-105/SCD_Project/compare/main...docs/finalization-runbook?expand=1`; do not push directly to protected `main`.
+2. In the existing local Jenkins multibranch job at `http://localhost:18080`, choose **Scan Repository Now**, then build `docs/finalization-runbook`. Capture the updated build result. Build #3 is green for the earlier commit; it does not validate the new pipeline edits.
+3. GitHub Actions should run on the follow-up PR. Wait for `quality` and all 12 Docker checks; the older 13/13 green screenshot is evidence for PR #1, not this finalization batch.
 4. Keep Jenkins main-only Push/Deploy/Smoke disabled until a registry URL/credentials and a verified Kubernetes context are available inside Jenkins. The local Compose setup does not mount the host kubeconfig or configure registry credentials.
 5. M11 remains a synthetic branch demo. The supplied practice notes identify themselves as made-up/synthetic, so do not copy them into the human-labeled `eval/verdict/cases.jsonl` file or report their classes as accuracy.
 6. After checks and Abdul's required PR approval pass, merge the follow-up PR and rebuild the submission PDF if review comments require report edits.
@@ -219,7 +212,7 @@ The project’s screenshot guide is `docs/screenshots/README.md`. Existing captu
 - Do not present repeated `INSUFFICIENT_EVIDENCE` results as successful proof of demand. They demonstrate a conservative evidence gate.
 - Do not call the fine-tuned model accurate or production-calibrated. It has 2.1186 MAE and 35.6% within-one-point on the revised 60-case evaluation, with one schema failure.
 - Do not claim main-branch Jenkins deployment has passed. Only the feature-branch checks and local image builds passed; push/deploy/smoke/nightly stages were skipped.
-- Do not call the report PDF final; the updated draft has been rendered and visually checked, and still needs the team's joint review.
+- Do not call the report PDF final until the team has signed the contribution sheet and confirmed any course-required signature format.
 - Do not overstate the approximate 60-hour team estimate, invent Abdul’s commits or verdict labels, or fabricate missing screenshots. The requested 50/50 split is team-reported; retain that attribution.
 - Do not claim the earlier repeated-result/challenge-button UI issue is fixed without a fresh end-to-end check.
 
@@ -236,4 +229,4 @@ Before editing this handoff, compare it with these repository records:
 - `jenkins/local/README.md`, `jenkins/local/compose.yaml`, and `Jenkinsfile` — local Jenkins setup and pipeline behavior.
 - GitHub `main`, PR #1, and the active main ruleset — merged and hosted CI state.
 
-**Bottom-line status:** the core application, deployment evidence, model experiment, GitHub CI, merge, branch protection, and a successful Jenkins feature-branch build are in place. The critical remaining package is human-reviewed verdict evaluation, required missing evidence, final report/PDF review, contribution reconciliation, and review/merge of local handoff/documentation changes. A main-branch Jenkins release run remains optional and requires configured credentials and deployment context.
+**Bottom-line status:** the core application, deployment evidence, model experiment, GitHub CI on PR #1, branch protection, and Jenkins feature-branch build #3 are in place. The approved finalization batch is committed and pushed as `64de89e`; it still needs a follow-up PR, fresh GitHub checks, and Jenkins build #4. Human-labeled M11 results and expanded M6 data remain outstanding; the team must sign the contribution sheet. A Jenkins main-branch release run requires registry credentials and a deployment context inside Jenkins.
