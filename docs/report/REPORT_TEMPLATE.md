@@ -162,11 +162,11 @@ The following two screenshots show the other independently assessed Discover can
 
 ![Third education candidate: distinct run and evidence set, same platform gate.](../screenshots/12-insufficient-evidence-candidate-3.png)
 
-### 13. AgenticOps metrics snapshot (partial)
+### 13. AgenticOps trace, dashboard, and drift context
 
-![AgenticOps dashboard snapshot showing one run, ten steps, zero recorded cost, and zero errors.](../screenshots/13-agenticops-metrics-partial.png)
+![Validation trace and AgenticOps dashboard showing run metrics and drift-window sample requirements.](../screenshots/13-trace-dashboard-drift.png)
 
-This early snapshot shows one run and ten steps. The displayed drift dimensions are empty with a 10-sample-per-window minimum; drift quality is not yet evaluated. The agent trace is not visible in this capture, so the combined screenshot 13 remains pending.
+The capture shows the validation's ten-step trace, one recorded run, zero recorded cost, and zero errors. The drift panel reports empty dimensions and a minimum of ten samples per window; this is insufficient data for a drift evaluation.
 
 ### Validate smoke run
 

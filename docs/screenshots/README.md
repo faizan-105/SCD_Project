@@ -16,7 +16,7 @@ Save original screenshots in this directory. Use the filenames below and add the
 | `10-profile-discover-live.png` | Profile, Discover results, and the retained live agent/tool/spend trace | `The signed-in profile drives discovery while the UI records agent activity and spend as the run proceeds.` |
 | `11-verdict-challenge-whatif.png` | Verdict card, evidence links, challenge result, and version 2 | `The verdict exposes its evidence and challenge review, then records an applied what-if as version 2.` |
 | `12-insufficient-evidence.png` | An input that produces INSUFFICIENT_EVIDENCE with missing gate reasons | `The system abstained and identified the missing evidence required for a verdict.` |
-| `13-trace-dashboard-drift.png` | Agent trace, AgenticOps dashboard, and drift report | `AgenticOps shows the run trace, aggregate metrics, and the measured drift status.` |
+| `13-trace-dashboard-drift.png` | Agent trace, AgenticOps dashboard, and drift report | `AgenticOps shows the validation trace, aggregate metrics, and the drift window sample requirement.` |
 | `14-retrieval-evaluation.png` | Retrieval results and reviewed Recall@5/MRR output | `M6 retrieval quality was measured on the team's hand-labeled query set.` |
 | `15-finetuning-comparison.png` | Base, fine-tuned, and hosted model comparison table | `The scoring models were compared on the same hand-checked test examples.` |
 
