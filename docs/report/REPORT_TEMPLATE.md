@@ -108,7 +108,7 @@ M13 stores JSONL records by run ID and exposes trace and recorded-tool replay en
 
 On 2026-12-01, the Docker Desktop Compose stack was built and started with 12 services. The gateway readiness endpoint returned `ready`; PostgreSQL, Redis, knowledge, and verdict reported healthy. Redis runs as its non-root UID because the image entrypoint could not switch users after all capabilities were dropped. The host Ollama service listed `llama3.2:3b` and `nomic-embed-text:latest`; a successful listing confirms availability, not model quality or latency. On 2026-12-05, Python `compileall`, Kubernetes Kustomize rendering, and YAML parsing for 20 manifests passed; the unit suites and GitHub Actions have not yet been run. The project persists Compose data under the repository's ignored `data/` directory. Capture the service table and gateway UI in the screenshot appendix.
 
-Minikube deployment, the enforcing CNI and NetworkPolicy checks, Kubernetes resource measurements, GitHub Actions and Jenkins runs, rollout and rollback evidence, and protected-main configuration remain pending. Fill this section from the team's actual cluster and CI runs, including the resource request/limit rationale; do not infer those results from the manifests.
+On 2026-12-05, the existing Minikube profile was restarted with Calico and metrics-server; all 12 project pods in `idea-validator` reached `1/1 Running`. The pod state is captured in screenshot 07. The enforcing NetworkPolicy checks, Kubernetes resource measurements, GitHub Actions and Jenkins runs, rollout and rollback evidence, and protected-main configuration remain pending. Fill this section from the team's actual cluster and CI runs, including the resource request/limit rationale; do not infer those results from the manifests.
 
 ## 8. Known limits and next steps
 
@@ -117,6 +117,12 @@ Known limits in the current repository include FTS5 fallback when no embedding m
 ## Screenshots and captions
 
 Capture and caption the required evidence using [the screenshot checklist](../screenshots/README.md). Insert the actual screenshots after the 10-page report body, as required by the assignment.
+
+### 07. Kubernetes workloads
+
+![All 12 project pods are Ready in the idea-validator namespace.](../screenshots/07-kubernetes-pods.png)
+
+The Kubernetes workloads reached `1/1 Running` in Minikube.
 
 ### 10. Profile, Discover, and live validation trace
 
