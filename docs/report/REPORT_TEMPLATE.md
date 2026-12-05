@@ -117,3 +117,9 @@ Known limits in the current repository include FTS5 fallback when no embedding m
 ## Screenshots and captions
 
 Capture and caption the required evidence using [the screenshot checklist](../screenshots/README.md). Insert the actual screenshots after the 10-page report body, as required by the assignment.
+
+### 12. Insufficient evidence
+
+![Discover correctly abstains when all eight retrieved cards come from GitHub.](../screenshots/12-insufficient-evidence.png)
+
+The system abstained and identified the missing evidence required for a verdict.
