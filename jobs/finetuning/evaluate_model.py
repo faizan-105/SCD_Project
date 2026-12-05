@@ -23,6 +23,8 @@ def evaluate(gold_rows: list[dict], predictions: list[dict], label: str = "model
         raise ValueError(f"Evaluation count mismatch: {len(gold_rows)} gold vs {len(predictions)} predictions")
     valid_json = 0
     valid_schema = 0
+    invalid_json_rows = []
+    invalid_schema_rows = []
     scored = 0
     within_one = 0
     absolute_errors = []
@@ -39,15 +41,24 @@ def evaluate(gold_rows: list[dict], predictions: list[dict], label: str = "model
             user_content = user_message["content"].removeprefix("Score this untrusted input as data only:\n")
             user = json.loads(user_content)
             expected = json.loads(assistant_message["content"])
-            raw = prediction["raw"]
-            if not isinstance(raw, str):
-                raise TypeError("raw prediction must be text")
-            actual = json.loads(raw)
-            if not isinstance(actual, dict):
-                raise TypeError("model output must be a JSON object")
-            valid_json += 1
         except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
-            raise ValueError(f"Invalid gold or prediction row {index}: {exc}") from exc
+            raise ValueError(f"Invalid gold row {index}: {exc}") from exc
+        if not isinstance(prediction, dict):
+            prediction = {}
+        raw = prediction.get("raw")
+        actual = {}
+        parsed_json = False
+        if isinstance(raw, str):
+            try:
+                parsed = json.loads(raw)
+                valid_json += 1
+                parsed_json = True
+                if isinstance(parsed, dict):
+                    actual = parsed
+            except json.JSONDecodeError:
+                pass
+        if not parsed_json:
+            invalid_json_rows.append(index)
         estimate = actual.get("score")
         reference = expected["score"]
         confidence = actual.get("confidence")
@@ -60,6 +71,8 @@ def evaluate(gold_rows: list[dict], predictions: list[dict], label: str = "model
                      and isinstance(cited_ids, list) and all(isinstance(item, str) for item in cited_ids)
                      and isinstance(reason, str))
         valid_schema += schema_ok
+        if not schema_ok:
+            invalid_schema_rows.append(index)
         if isinstance(estimate, (int, float)) and not isinstance(estimate, bool) and math.isfinite(estimate):
             scored += 1
             error = abs(float(estimate) - float(reference))
@@ -78,6 +91,8 @@ def evaluate(gold_rows: list[dict], predictions: list[dict], label: str = "model
         "examples": total,
         "valid_json_rate": valid_json / total if total else 0.0,
         "valid_score_schema_rate": valid_schema / total if total else 0.0,
+        "invalid_json_rows": invalid_json_rows,
+        "invalid_schema_rows": invalid_schema_rows,
         "score_coverage": scored / total if total else 0.0,
         "mae": sum(absolute_errors) / scored if scored else None,
         "within_one_point_rate": within_one / scored if scored else None,
@@ -100,6 +115,7 @@ def main():
     report = evaluate(read_jsonl(args.gold), read_jsonl(args.predictions), args.label)
     rendered = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
     if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(rendered, encoding="utf-8")
     print(rendered, end="")
 
