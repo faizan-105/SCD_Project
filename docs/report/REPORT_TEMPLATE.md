@@ -118,6 +118,12 @@ Known limits in the current repository include FTS5 fallback when no embedding m
 
 Capture and caption the required evidence using [the screenshot checklist](../screenshots/README.md). Insert the actual screenshots after the 10-page report body, as required by the assignment.
 
+### 10. Profile, Discover, and live validation trace
+
+![Signed-in profile, three education Discover results, and retained live validation activity with spend.](../screenshots/10-profile-discover-live.png)
+
+The signed-in profile drives discovery while the UI records agent activity and spend as the run proceeds.
+
 ### 12. Insufficient evidence
 
 ![Discover correctly abstains when all eight retrieved cards come from GitHub.](../screenshots/12-insufficient-evidence.png)
