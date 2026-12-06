@@ -50,7 +50,7 @@ M13 stores run traces and replay records, enforces per-run step/token/page/cost 
 
 ### What is still incomplete?
 
-The retained corpus is 1,581 cards from Stack Overflow, GitHub, and Hacker News, meeting the volume/source target; all cards have embeddings. Product Hunt remains disabled. Jenkins main build #4 passed Push, Deploy to test, and Smoke. The M11 team-reviewed aggregate and merge-conflict evidence are recorded. The team reports around 30 hours each, split across Faizan's Kubernetes/Docker and Abdul's GitHub Actions/CI/CD work, and confirms FA/AM as manual signatures. Remaining work is final course-guide evidence verification and the final PDF check/submission. Optional nightly M11 evaluation needs the raw reviewed cases and baseline ConfigMap; this is distinct from the completed aggregate review. The report is exploratory where labels are carried forward and omits hosted-model comparison by team decision.
+The retained corpus is 1,581 cards from Stack Overflow, GitHub, and Hacker News, meeting the volume/source target; all cards have embeddings. Product Hunt remains disabled. Jenkins main build #4 passed Push, Deploy to test, and Smoke. The M11 team-reviewed aggregate and merge-conflict evidence are recorded. The team reports around 30 hours each, split across Faizan's Kubernetes/Docker and Abdul's GitHub Actions/CI/CD work, and confirms FA/AM as manual signatures. Remaining work is the final course-guide evidence audit and submission. Optional nightly M11 evaluation needs the raw reviewed cases and baseline ConfigMap; this is distinct from the completed aggregate review. The report is exploratory where labels are carried forward and omits hosted-model comparison by team decision.
 
 ## Viva response checklist
 
