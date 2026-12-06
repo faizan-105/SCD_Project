@@ -1,4 +1,4 @@
-"""Render the report Markdown and its local screenshot appendix to a draft PDF."""
+"""Render the reviewed report Markdown and local screenshot appendix to PDF."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from reportlab.graphics.shapes import Drawing, Line, Polygon, Rect, String
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "docs" / "report" / "REPORT_TEMPLATE.md"
-DEFAULT_OUTPUT = ROOT / "output" / "pdf" / "Idea_Generator_Report_UPDATED_DRAFT.pdf"
+DEFAULT_OUTPUT = ROOT / "output" / "pdf" / "Idea_Generator_Report_FINAL.pdf"
 ASSET_DIR = ROOT / "tmp" / "pdfs" / "report_assets"
 PAGE_W, PAGE_H = letter
 MARGIN_X = 0.66 * inch
@@ -275,7 +275,7 @@ def page_decor(canvas, doc):
         canvas.line(MARGIN_X, PAGE_H - 0.48 * inch, PAGE_W - MARGIN_X, PAGE_H - 0.48 * inch)
         canvas.setFont(FONT, 7)
         canvas.setFillColor(colors.HexColor("#65757a"))
-        canvas.drawString(MARGIN_X, PAGE_H - 0.38 * inch, "IDEA GENERATOR | WORKING REPORT DRAFT")
+        canvas.drawString(MARGIN_X, PAGE_H - 0.38 * inch, "IDEA GENERATOR | FINAL PROJECT REPORT")
         canvas.drawRightString(PAGE_W - MARGIN_X, 0.35 * inch, f"Page {doc.page}")
     else:
         canvas.setTitle("Idea Generator with Go / No-Go — Working Draft")

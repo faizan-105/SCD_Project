@@ -1,0 +1,311 @@
+{
+  "retrieval_modes": [
+    "hybrid_rrf_lexical_rerank"
+  ],
+  "queries": 20,
+  "k": 5,
+  "recall_at_k": 0.875,
+  "mrr_at_k": 0.8417,
+  "results": [
+    {
+      "query": "students struggle to organize assignments across courses",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 2,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 0.5,
+      "reciprocal_rank_at_k": 1.0,
+      "top_card_ids": [
+        "gh_R_kgDOWEaiYA",
+        "gh_R_kgDOV5_DXg",
+        "so_80019629",
+        "so_80014888",
+        "so_80016532"
+      ]
+    },
+    {
+      "query": "tools that help students plan weekly study schedules",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 1.0,
+      "top_card_ids": [
+        "gh_R_kgDOVhvUcA",
+        "gh_R_kgDOV5_DXg",
+        "gh_R_kgDOVqPDfA",
+        "gh_R_kgDOHPifRg",
+        "gh_R_kgDOS9Cagw"
+      ]
+    },
+    {
+      "query": "local-first open-source study system for university students on Windows and Android",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 1.0,
+      "top_card_ids": [
+        "gh_R_kgDOV5_DXg",
+        "gh_R_kgDOVhvUcA",
+        "gh_R_kgDONb1N7A",
+        "gh_R_kgDOWF0CWQ",
+        "gh_R_kgDOVqPDfA"
+      ]
+    },
+    {
+      "query": "distraction-free YouTube learning app with playlists and playback speed controls",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 1.0,
+      "top_card_ids": [
+        "gh_R_kgDOS9Cagw",
+        "gh_R_kgDOVhvUcA",
+        "gh_R_kgDONb1N7A",
+        "gh_R_kgDOWFsASA",
+        "gh_R_kgDOHPifRg"
+      ]
+    },
+    {
+      "query": "AI tutoring tools that explain answers with sources",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 1.0,
+      "top_card_ids": [
+        "gh_R_kgDOWF0CWQ",
+        "gh_R_kgDOVhvUcA",
+        "gh_R_kgDOVqB4Fw",
+        "so_80019644",
+        "gh_R_kgDOWF5e5g"
+      ]
+    },
+    {
+      "query": "offline personal coursework study desk with note reader quizzes homework and calendar planner",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 1.0,
+      "top_card_ids": [
+        "gh_R_kgDOVhvUcA",
+        "gh_R_kgDOVqPDfA",
+        "gh_R_kgDOV5_DXg",
+        "gh_R_kgDOWFyj9w",
+        "gh_R_kgDOWEaiYA"
+      ]
+    },
+    {
+      "query": "open-source interactive electrical engineering education simulators",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 1.0,
+      "top_card_ids": [
+        "gh_R_kgDOV8DrNg",
+        "gh_R_kgDOT67p6A",
+        "gh_R_kgDONb1N7A",
+        "gh_R_kgDOUZgrbg",
+        "gh_R_kgDOUXRBPg"
+      ]
+    },
+    {
+      "query": "AI course resources and practical labs in Python C# and Lean4",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 1.0,
+      "top_card_ids": [
+        "gh_R_kgDOH2Odng",
+        "gh_R_kgDOT67p6A",
+        "so_80019644",
+        "hn_50746009",
+        "gh_R_kgDOWAkE0Q"
+      ]
+    },
+    {
+      "query": "dashboard visualizing university student surveys about courses and laboratory classes",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank_at_k": 0.0,
+      "top_card_ids": [
+        "gh_R_kgDOVqPDfA",
+        "gh_R_kgDOV5_DXg",
+        "gh_R_kgDOVhvUcA",
+        "gh_R_kgDOWF0CWQ",
+        "gh_R_kgDOWF4gQQ"
+      ]
+    },
+    {
+      "query": "tool that tracks documentation pull requests and sends reminders for Mautic maintainers",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 1.0,
+      "top_card_ids": [
+        "gh_R_kgDOTUaSJg",
+        "gh_R_kgDOVhvUcA",
+        "so_80018832",
+        "gh_R_kgDOS9Cagw",
+        "so_80020102"
+      ]
+    },
+    {
+      "query": "interactive household finance education tool for spending emergency savings and budget goals",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 1.0,
+      "top_card_ids": [
+        "gh_R_kgDOWF5A2w",
+        "gh_R_kgDOT67p6A",
+        "gh_R_kgDOVhvUcA",
+        "gh_R_kgDOU5UvPw",
+        "gh_R_kgDOQ760_A"
+      ]
+    },
+    {
+      "query": "Arabic financial education video generator that automates educational content",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 1.0,
+      "top_card_ids": [
+        "gh_R_kgDOWF5e5g",
+        "gh_R_kgDOWF5A2w",
+        "gh_R_kgDOUXRBPg",
+        "gh_R_kgDOWF1Nig",
+        "gh_R_kgDOWF1QYQ"
+      ]
+    },
+    {
+      "query": "privacy-friendly educational browser game teaching children about the chicken life cycle without login",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank_at_k": 0.0,
+      "top_card_ids": [
+        "gh_R_kgDOWFaxNA",
+        "gh_R_kgDOVM_o0w",
+        "so_80020181",
+        "so_80018900",
+        "so_80019995"
+      ]
+    },
+    {
+      "query": "online education platform website backed by a PostgreSQL database",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 1.0,
+      "top_card_ids": [
+        "gh_R_kgDOWF1Nig",
+        "gh_R_kgDOWFsASA",
+        "gh_R_kgDOWF0CWQ",
+        "gh_R_kgDOVDDd5w",
+        "gh_R_kgDOVwuxBw"
+      ]
+    },
+    {
+      "query": "Git and GitHub tutorial with cheat sheets real-world scenarios and browser extension",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 1.0,
+      "top_card_ids": [
+        "gh_R_kgDOPPScmQ",
+        "gh_R_kgDOWFaxNA",
+        "gh_R_kgDOWFyj9w",
+        "gh_R_kgDOVhvUcA",
+        "gh_R_kgDOVx15KQ"
+      ]
+    },
+    {
+      "query": "iOS biology learning app teaching one small discovery at a time",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 1.0,
+      "top_card_ids": [
+        "gh_R_kgDOWB0PBw",
+        "gh_R_kgDOVM_o0w",
+        "so_80020232",
+        "gh_R_kgDOHPifRg",
+        "gh_R_kgDOS9Cagw"
+      ]
+    },
+    {
+      "query": "interactive mathematics education web app demo built with HTML CSS and JavaScript",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 0.3333333333333333,
+      "top_card_ids": [
+        "gh_R_kgDOT67p6A",
+        "gh_R_kgDOWFyj9w",
+        "gh_R_kgDOP1Bkmg",
+        "gh_R_kgDOWF5A2w",
+        "gh_R_kgDOWEaiYA"
+      ]
+    },
+    {
+      "query": "local-first offline German language-learning app that teaches language patterns",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 1.0,
+      "top_card_ids": [
+        "gh_R_kgDOWF1QYQ",
+        "gh_R_kgDOVhvUcA",
+        "gh_R_kgDOV5_DXg",
+        "gh_R_kgDOVM_o0w",
+        "gh_R_kgDOWAkE0Q"
+      ]
+    },
+    {
+      "query": "open-source learner passport to collect own and share skills and experiences",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 1.0,
+      "top_card_ids": [
+        "gh_R_kgDOHPifRg",
+        "gh_R_kgDOWAkE0Q",
+        "gh_R_kgDONb1N7A",
+        "gh_R_kgDOWFyj9w",
+        "gh_R_kgDOT67p6A"
+      ]
+    },
+    {
+      "query": "digital knowledge hub for educational institutions",
+      "retrieval": "hybrid_rrf_lexical_rerank",
+      "relevant_count": 1,
+      "relevant_retrieved_at_k": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank_at_k": 0.5,
+      "top_card_ids": [
+        "gh_R_kgDONb1N7A",
+        "gh_R_kgDOWF0qTg",
+        "gh_R_kgDOGQk2MQ",
+        "so_80019675",
+        "so_80014110"
+      ]
+    }
+  ]
+}
