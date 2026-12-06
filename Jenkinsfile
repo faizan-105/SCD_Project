@@ -66,7 +66,11 @@ pipeline {
             kubectl set image deployment/orchestrator orchestrator="$REGISTRY/idea-orchestrator:$TAG" -n "$NAMESPACE"
             kubectl set image deployment/gateway gateway="$REGISTRY/idea-gateway:$TAG" -n "$NAMESPACE"
             kubectl set image cronjob/public-scout scout="$REGISTRY/idea-ingestion:$TAG" -n "$NAMESPACE"
-            kubectl set image cronjob/m11-verdict-evaluation evaluate="$REGISTRY/idea-verdict-eval:$TAG" -n "$NAMESPACE"
+            if kubectl get cronjob/m11-verdict-evaluation -n "$NAMESPACE" >/dev/null 2>&1; then
+              kubectl set image cronjob/m11-verdict-evaluation evaluate="$REGISTRY/idea-verdict-eval:$TAG" -n "$NAMESPACE"
+            else
+              echo 'Skipping M11 evaluation CronJob image update: cronjob/m11-verdict-evaluation is not installed.'
+            fi
             for deployment in verdict tool-layer knowledge analyst ideation agentops scorer critic orchestrator gateway; do
               kubectl rollout status "deployment/$deployment" -n "$NAMESPACE" --timeout=180s
             done
