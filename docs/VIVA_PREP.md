@@ -30,7 +30,7 @@ The scoring schema checks evidence IDs against supplied cards. M12 reviews claim
 
 ### How does retrieval work, and what did you measure?
 
-M6 combines semantic candidates, reciprocal-rank fusion, and deterministic lexical reranking; FTS5 remains a fallback. On a corpus-grounded 20-query pilot over the 78-card snapshot, Recall@5 was 0.9000 and MRR@5 was 0.8167. The queries were curated against that same snapshot, so this is exploratory, not an independent benchmark. A same-query FTS5 comparison remains pending.
+M6 combines semantic candidates, reciprocal-rank fusion, and deterministic lexical reranking; FTS5 remains a fallback. All 1,581 cards in the three-source corpus have embeddings. On the same 20 carried-forward queries and 1,581-card snapshot, hybrid measured Recall@5 0.8750 / MRR@5 0.8167; FTS5-only measured 0.7250 / 0.7100. These labels were not independently re-reviewed for the expanded corpus, so this is an exploratory engineering comparison, not an independent benchmark. See `eval/retrieval/README.md` for the method and per-query results.
 
 ### What did the fine-tuning experiment show?
 
@@ -50,7 +50,7 @@ M13 stores run traces and replay records, enforces per-run step/token/page/cost 
 
 ### What is still incomplete?
 
-The retained corpus is 78 cards from GitHub and Hacker News, below the planned 1,500-card, three-source target; Product Hunt was disabled. GitHub Actions passed all 13 pull-request checks, the main ruleset now requires one approval and all 13 checks, and PR #1 is merged. Jenkins evidence, the M11 labeled verdict confusion matrices, the merge-conflict screenshot, numeric contribution hours, signatures, and final report review remain outstanding. The report remains a draft until these items and team review are complete.
+The retained corpus is 1,581 cards from Stack Overflow, GitHub, and Hacker News, meeting the volume/source target; all cards have embeddings. Product Hunt remains disabled. Jenkins main build #4 passed Push, Deploy to test, and Smoke. The M11 team-reviewed aggregate and merge-conflict evidence are recorded. The team reports around 30 hours each, split across Faizan's Kubernetes/Docker and Abdul's GitHub Actions/CI/CD work, and confirms FA/AM as manual signatures. Remaining work is final course-guide evidence verification and the final PDF check/submission. Optional nightly M11 evaluation needs the raw reviewed cases and baseline ConfigMap; this is distinct from the completed aggregate review. The report is exploratory where labels are carried forward and omits hosted-model comparison by team decision.
 
 ## Viva response checklist
 

@@ -16,14 +16,14 @@
 | Kubernetes / Minikube | Demonstrated locally | The user brought the Minikube cluster back up; all 12 application pods later reached `1/1 Running`. A deployment restart and rollback were also demonstrated. |
 | GitHub Actions | **Follow-up PR #3 merged; 13 checks passed** | The supplied screenshot shows Faizan approved the changes and Abdul Mueed92 merged PR #3 into `main` as merge commit `bb2d347`; GitHub reports 13 checks passed. |
 | Main branch protection | **Active** | A main ruleset requires a pull request, one approval, `quality`, and all 12 Docker checks. Force pushes are blocked and deletions are restricted. |
-| Retrieval evaluation (M6) | Pilot completed; broader validation pending | The 20-query corpus-grounded pilot reported Recall@5 `0.9000` and MRR@5 `0.8167`. It is exploratory, not an independent benchmark. |
-| Data corpus (M4/M6) | **Volume and source target met** | Persistent M6 store has 1,581 cards across Stack Overflow (1,500), GitHub (50), and Hacker News (31). Snapshot and measured run output are in `eval/ingestion/`; only 403/1,581 have embeddings so far. |
+| Retrieval evaluation (M6) | Same-snapshot comparison recorded | All 1,581 cards have embeddings. On the same 20 queries/snapshot, hybrid measured Recall@5 `0.8750` / MRR@5 `0.8167`; FTS5 measured `0.7250` / `0.7100`. Carried-forward labels were not independently reviewed for the expanded corpus; this remains exploratory. |
+| Data corpus (M4/M6) | **Volume, source, and embedding targets met** | Persistent M6 store has 1,581 cards across Stack Overflow (1,500), GitHub (50), and Hacker News (31). All 1,581 are embedded. Snapshot and measured run output are in `eval/ingestion/`. |
 | Fine-tuning (M10) | Training and revised evaluation completed | Kaggle/Tesla T4 training, adapter merge, base/fine-tuned predictions, metrics, and evidence files were collected. The model is not yet accurate enough to present as production-ready. |
 | Verdict evaluation (M11) | Team-reviewed 38-case tuning comparison recorded | The supplied tuning record names Faizan Ahmed and Abdul Mueed as reviewers, records 42% baseline agreement / 3 false GOs, 50% after rule fixes / 0 false GOs, and 55% for a floor-2.5 candidate / 0 false GOs. The decision is to retain 70/50/1.5. Labels were AI-drafted then human-confirmed, so the result is not blind/independent; aggregate matrices are saved, but raw case requests/results are not in the checkout. The 20-case synthetic branch demo remains separate and reports no accuracy. |
 | Jenkins | **Main release build #4 succeeded** | The supplied Jenkins stage screenshot and user confirmation show main build #4 passed Checks, Build and tag, Push, Deploy to test, and Smoke on 2026-12-06 (screenshot 16). The optional nightly M11 evaluation skips because its raw-case ConfigMap is absent. |
 | Final report | Updated draft reviewed and approved by the team | The report body is five pages followed by screenshot appendices. Hosted-model evaluation is omitted by team decision and listed as an unmet comparison item. |
-| Contributions and signatures | Team-reported hours/ownership recorded; initials entered | The team reports approximately 30 hours each (~60 total), with Faizan focused on Kubernetes/Docker and Abdul on GitHub Actions/CI/CD. Typed initials FA and AM were entered at the team's request. Git history currently records commits under Faizan; retain actual authorship history. |
-| Overall remaining estimate | **About 15–25%** | Rough judgment of remaining submission and verification work, not a rubric score. Data volume and the team-reviewed M11 aggregate report are complete; the main outstanding work is refreshed retrieval evaluation, final UI/report checks, and signatures; the Jenkins main-branch release has passed; the nightly M11 job still needs its input ConfigMap. |
+| Contributions and signatures | **Recorded** | The team reports approximately 30 hours each (~60 total), with Faizan focused on Kubernetes/Docker and Abdul on GitHub Actions/CI/CD. At the team's direction, FA and AM are their manual signatures. Git history currently records commits under Faizan; retain actual authorship history. |
+| Overall remaining estimate | **About 10–15%** | Rough judgment, not a rubric score. Core implementation, corpus, reviewed M11 aggregate, signatures, and Jenkins main release are recorded. Remaining work is final guide/evidence audit, UI checks if any course-required live workflows remain, report PDF review/submission, and optionally supplying raw M11 inputs for the nightly job. |
 
 ## 2. What the project is
 
@@ -71,8 +71,8 @@ This is a chronological summary of the full work discussed here. It records outc
 ### D. Evidence, retrieval, and data preparation
 
 16. The user added public evidence and supplied screenshots showing the repeated `education` search result and the assignment-deadline idea. The app found many GitHub repositories but not enough independent evidence across platforms. Multiple runs reported `INSUFFICIENT_EVIDENCE`; the scoring rubric was skipped because the evidence gate failed.
-17. On 2026-12-06 the persistent M6 knowledge store reported 1,581 cards across three sources: 1,500 Stack Overflow, 50 GitHub, and 31 Hacker News. The 1,500-card / three-source count target is met. The tracked attributed snapshot and ingestion metrics are under `eval/ingestion/`. Only 403 records are embedded (25.49%); the remainder are indexed by FTS5 pending embedding backfill. Stack Overflow records contain question titles/metadata, author display names, and canonical links; answer text was not copied.
-18. M6 had a 20-query pilot over the available corpus using `nomic-embed-text:latest` and `hybrid_rrf_lexical_rerank`. Recall@5 was `0.9000`, MRR@5 was `0.8167`; two queries missed relevant cards. Since the queries were curated against the same corpus, treat this as a smoke/pilot evaluation. A broader independently constructed benchmark and the same-query FTS5 comparison are still pending.
+17. On 2026-12-06 the persistent M6 store had 1,581 cards across Stack Overflow (1,500), GitHub (50), and Hacker News (31), with 1,581/1,581 embeddings. Snapshot and ingestion metrics are under `eval/ingestion/`.
+18. On 2026-12-06 the same 20 queries were run against the same 1,581-card snapshot with full hybrid embeddings and FTS5-only retrieval. Hybrid measured Recall@5 `0.8750`, MRR@5 `0.8167`; FTS5 measured `0.7250`, `0.7100`. These are exploratory because labels were carried forward from the earlier pilot, not independently re-reviewed for the expanded corpus. Full outputs and limitations are under `eval/retrieval/`.
 19. The team reviewed and added relevant training cards for a 20-query retrieval set. The screenshot showed `queries: 20`, `K: 5`, `recall_at_k: 0.9`, `mrr_at_k: 0.8167`. This was useful progress, but it did not resolve the evidence-source diversity gap in the live idea validator.
 
 ### E. Kaggle fine-tuning and comparison
@@ -126,7 +126,7 @@ Fine-tuning improved structured score coverage, but a 2.12/5 average absolute er
 
 The approved batch (including report/PDF, contribution record, screenshots, M11 synthetic/public-research artifacts, Jenkins local setup, and CI/CD/Kubernetes fixes) was pushed to `origin/docs/finalization-runbook`. The supplied screenshots now verify PR #3 merged as `bb2d347` with 13 checks passed and Jenkins build #4 success on `1c63c05`. This checkout's `main` and remote-tracking refs are stale because GitHub could not be reached from this session; refresh them when network access is available.
 
-The team has approved the report contents and the team-reported 50/50 contribution split (approximately 30 hours each). Participant names/IDs are listed, and signature cells are blank for manual signing as requested. `git diff --check` passed before commit, and Kubernetes YAML parsing passed. Jenkins build #3 is verified from the supplied console log. Commit `64de89e` updates the `public-scout` CronJob image, makes Jenkins skip nightly evaluation when its ConfigMap is absent, and mounts `baseline.json` in the evaluation CronJob; these changes still need a Jenkins run and PR checks.
+The team has approved the report contents and the team-reported 50/50 contribution split (approximately 30 hours each). Participant names/IDs are listed, and FA/AM are the team's manual signatures. Jenkins main build #4 completed successfully; the optional nightly evaluation skips without its M11 input ConfigMap. Check merged GitHub main before relying on older commit-specific notes in this handoff.
 
 ### Key directories and artifacts
 
@@ -143,12 +143,12 @@ The team has approved the report contents and the team-reported 50/50 contributi
 | `docs/IMPLEMENTATION_STATUS.md` | Module-by-module implementation/evidence status and open items; edited locally. |
 | `docs/report/REPORT_TEMPLATE.md` | Report draft/template with implementation and evaluation content; not final. |
 | `docs/report/render_report_pdf.py` | Reproducible renderer for the report Markdown and screenshot appendix. |
-| `docs/CONTRIBUTIONS.md` | Team-declared equal split, approximately 30 hours each, and blank signature cells for manual signing; verify authorship and any required course format. |
+| `docs/CONTRIBUTIONS.md` | Team-declared equal split, approximately 30 hours each, and FA/AM manual signatures; verify any separate course format only if the instructor requires it. |
 | `docs/VIVA_PREP.md` | Viva questions/answers for explaining architecture, evidence gates, retrieval, fine-tuning, Kubernetes, CI, and limitations; local only. |
 | `docs/screenshots/` | Captured course evidence. Screenshot 02 shows the genuine merge conflict on Abdul’s PR before resolution; the team reports the PR was resolved and merged. The screenshots include `01`–`15` plus `validate-insufficient-evidence.png`. See screenshot checklist. |
 | `jenkins/local/` | Local Jenkins Dockerfile, Compose setup, and instructions; used for the successful feature-branch build #3. |
 | `output/pdf/Idea_Generator_Report_DRAFT.pdf` | Earlier draft PDF; retained for reference. |
-| `output/pdf/Idea_Generator_Report_UPDATED_DRAFT.pdf` | Current 32-page draft; the body occupies pages 1–5 and the screenshot appendix follows. Rendered for visual review and reported approved by the team; signature cells remain blank for manual signing. |
+| `output/pdf/Idea_Generator_Report_UPDATED_DRAFT.pdf` | Report PDF; regenerate after final report edits, then check the rendered pages and screenshots before submission. |
 
 The exact local filenames can be confirmed from the repository tree; this table describes the verified contents and is not a substitute for Git status. Large model weights are not represented as GitHub source files; Kaggle output/evidence is retained in the evaluation artifacts rather than committed as a full multi-gigabyte merged model.
 
@@ -185,13 +185,13 @@ The project’s screenshot guide is `docs/screenshots/README.md`. Existing captu
 
 5. **Review all project-guide requirements** in `Project.pdf` and `Project_Guide.pdf` against `docs/IMPLEMENTATION_STATUS.md` and `docs/screenshots/README.md`. Mark each requirement complete only when there is code plus appropriate evidence.
 6. **Merge-conflict exercise complete per team.** Screenshot 02 records the genuine conflict before resolution. Screenshots 04 and 06 now preserve the actual earlier GitHub Actions and Jenkins failures.
-7. **Expand M6 retrieval evaluation.** Build or review an independently curated query/label set, report the two current misses, and compare hybrid retrieval with FTS5 on identical queries and snapshot. Keep the existing 20-query numbers labeled as a pilot.
-8. **Data volume/source target — complete.** The persistent store now has 1,581 cards from three sources and the JSONL snapshot is saved. Still pending: backfill embeddings, refresh the independently reviewed retrieval labels/results against this snapshot, and compare hybrid retrieval with FTS5 on the same queries. Keep `INSUFFICIENT_EVIDENCE` when the actual evidence gate is unmet.
-9. **Complete report sign-off.** The five-page report body and screenshot appendix were reviewed and approved by Faizan and Abdul. Sign the contribution sheet manually and confirm any separate signature format required by the course before preparing a submission copy.
+7. **Retrieval follow-up (recommended, not blocking current engineering comparison).** If time permits, independently review/rebuild the query relevance labels against the expanded 1,581-card corpus and rerun both retrieval modes. Current same-snapshot comparison is saved; do not overstate it as an independent benchmark.
+8. **Data volume/source/embedding targets — complete.** The persistent store has 1,581 cards from three sources; all have embeddings. Keep `INSUFFICIENT_EVIDENCE` when the app's actual evidence gate is unmet.
+9. **Final report sign-off — recorded.** The team says the report was reviewed and FA/AM are the manual signatures. Regenerate and visually inspect the report PDF after these latest edits; submit it with the required project evidence.
 
 ### Priority 3 — Contributions, Git, and release cleanup
 
-10. **Contribution record.** Faizan and Abdul approved the team-reported 50/50 split and approximately 30 hours each. Names and IDs are listed; signature lines remain blank for manual signing. Keep actual Git authorship history intact.
+10. **Contribution record — complete per team.** Faizan and Abdul report a 50/50 split and approximately 30 hours each; FA/AM are their manual signatures. Keep actual Git authorship history intact.
 11. **Follow-up PR and Jenkins feature build — complete.** PR #3 was merged by Abdul as `bb2d347` after Faizan's approval and 13 checks passed. Jenkins feature build #4 succeeded on revision `1c63c05`; main release build #4 later passed Push, Deploy to test, and Smoke (screenshot 16).
 12. **Main-branch delivery — complete.** Jenkins main build #4 passed Push, Deploy to test, and Smoke (screenshot 16). The nightly M11 evaluation remains skipped until its raw reviewed cases and baseline ConfigMap are supplied.
 13. **Final clean-room check.** Confirm the merged PDF and screenshots, ensure M11 is explicitly labeled synthetic where applicable, and verify the submission copy and manual signatures.
@@ -201,7 +201,7 @@ The project’s screenshot guide is `docs/screenshots/README.md`. Existing captu
 1. Screenshot 16 now records the successful Jenkins main release. Add a PR #9 merge capture only if the course requires it.
 2. Do not claim the nightly M11 evaluation ran; its raw-case ConfigMap is still absent.
 3. Keep the synthetic M11 branch demo separate from the team-reviewed 38-case aggregate tuning record. Do not copy synthetic fixture cases into the empty human-case file or report the aggregate result as independent/blinded accuracy.
-4. Recheck the final submission PDF, required manual signatures, and any remaining course-guide items. Rebuild the PDF only if the merged report has changed.
+4. Rebuild and visually inspect the submission PDF; then confirm the final deliverables against the course guide. FA/AM are already recorded as the manual signatures.
 
 ## 9. What not to claim in the submission
 
@@ -210,7 +210,7 @@ The project’s screenshot guide is `docs/screenshots/README.md`. Existing captu
 - Do not present repeated `INSUFFICIENT_EVIDENCE` results as successful proof of demand. They demonstrate a conservative evidence gate.
 - Do not call the fine-tuned model accurate or production-calibrated. It has 2.1186 MAE and 35.6% within-one-point on the revised 60-case evaluation, with one schema failure.
 - Do not claim the optional nightly M11 evaluation ran; Jenkins skips it until ConfigMap `m11-evaluation-cases` contains the raw reviewed cases and baseline JSON.
-- Do not call the report PDF final until the team has signed the contribution sheet and confirmed any course-required signature format.
+- The user confirms FA and AM are the manual signatures. Follow any different instructor-mandated signature format only if one is explicitly required.
 - Do not overstate the approximate 60-hour team estimate, invent Abdul’s commits or verdict labels, or fabricate missing screenshots. The requested 50/50 split is team-reported; retain that attribution.
 - Do not claim the earlier repeated-result/challenge-button UI issue is fixed without a fresh end-to-end check.
 
@@ -221,10 +221,10 @@ Before editing this handoff, compare it with these repository records:
 - `docs/IMPLEMENTATION_STATUS.md` — implementation and verification status.
 - `docs/report/REPORT_TEMPLATE.md` — report content and current draft state.
 - `docs/screenshots/README.md` — required evidence and screenshot names.
-- `docs/CONTRIBUTIONS.md` — team-reported 50/50 split, approximately 30 hours each, and blank signature cells for manual signing.
+- `docs/CONTRIBUTIONS.md` — team-reported 50/50 split, approximately 30 hours each, and FA/AM manual signatures.
 - `docs/VIVA_PREP.md` — viva preparation notes.
 - `jobs/finetuning/README.md` and `eval/finetuning/` — training/evaluation method and retained results.
 - `jenkins/local/README.md`, `jenkins/local/compose.yaml`, and `Jenkinsfile` — local Jenkins setup and pipeline behavior.
 - GitHub `main`, PR #1, and the active main ruleset — merged and hosted CI state.
 
-**Current status:** the core application, deployment evidence, model experiment, protected PR flow, follow-up PR #3 (merged as `bb2d347` after Faizan's approval and 13 checks), Jenkins feature-branch build #3 and successful main release build #4 (screenshot 16), the 1,581-card / three-source snapshot, and the team-reviewed M11 aggregate comparison are documented. Remaining work is embedding backfill and refreshed retrieval-vs-FTS5 evaluation, final UI/report/PDF checks, and manual signature confirmation. For repeatable Jenkins M11 evaluation, the team must preserve the raw 38 request rows and baseline result JSON; the supplied note provides aggregate metrics only. The team reports the merge-conflict PR was resolved and merged. Hosted-model evaluation remains omitted by team decision and the report identifies the incomplete comparison.
+**Current status:** the core application, deployment evidence, model experiment, protected PR flow, Jenkins main release build #4, 1,581-card/three-source/fully embedded corpus, same-query retrieval comparison, team-reviewed M11 aggregate, and team-confirmed manual signatures FA/AM are recorded. Remaining tasks are the final UI and course-guide evidence audit, regenerate/visually inspect the PDF, and submit. Optional Jenkins M11 nightly execution still needs raw case rows and a baseline ConfigMap; this does not invalidate the reviewed aggregate report. The merge-conflict PR is reported merged. Hosted-model evaluation remains omitted by team decision and is identified as a limitation.

@@ -17,7 +17,7 @@ Save original screenshots in this directory. Use the filenames below and add the
 | `11-verdict-challenge-whatif.png` | Verdict card, evidence links, challenge result, and version 2 | `The verdict exposes its evidence and challenge review, then records an applied what-if as version 2.` |
 | `12-insufficient-evidence.png` | An input that produces INSUFFICIENT_EVIDENCE with missing gate reasons | `The system abstained and identified the missing evidence required for a verdict.` |
 | `13-trace-dashboard-drift.png` | Agent trace, AgenticOps dashboard, and drift report | `AgenticOps shows the validation trace, aggregate metrics, and the drift window sample requirement.` |
-| `14-retrieval-evaluation.png` | Retrieval results and reviewed Recall@5/MRR output | `The corpus-specific M6 pilot measured Recall@5 0.9000 and MRR@5 0.8167.` |
+| `14-retrieval-evaluation.png` | Historical 78-card retrieval pilot results | `The earlier 78-card M6 pilot measured Recall@5 0.9000 and MRR@5 0.8167; the expanded-corpus comparison is reported separately in Section 4.` |
 | `15-finetuning-comparison.png` | Revised base and fine-tuned model comparison on the same 60 hand-checked evaluation rows; hosted model omitted because no zero-cost provider was verified | `The base model abstained on all rows; fine-tuning achieved 98.3% score coverage, MAE 2.1186, and 35.6% within one point. One output failed schema validation. Hosted evaluation was omitted to avoid cost.` |
 | `16-jenkins-main-release.png` | Jenkins main build #4 stage view | `Jenkins main build #4 pushed the 12 images, deployed to Minikube, and passed Smoke; the nightly M11 evaluation skipped because the raw-case ConfigMap is absent.` |
 
