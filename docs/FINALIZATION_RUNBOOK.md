@@ -106,4 +106,4 @@ The feature-branch build already demonstrates Checks and local image builds. The
 5. Capture the successful Jenkins stage/console view, resulting image tags, and `kubectl get pods -n idea-validator`. Claim only stages that actually ran.
 6. For a failing Jenkins demonstration, use a throwaway feature branch with a reversible intentional check failure. Capture its failed Checks stage and discard the branch. Never add a deliberate failure to `main` or run a deliberately failing release against the test deployment.
 
-The current local Jenkins Compose service does not mount a Kubernetes context, and the release job needs `kubectl` available on its agent. If either prerequisite is missing, configure a suitable agent/context before running `main`; do not claim release success until Push, Deploy, rollout checks, and Smoke have passed.
+Observed 2026-12-06: Jenkins main build #4 passed Push, Deploy to test, rollout checks, and Smoke; screenshot 16 is saved in `docs/screenshots/`. The nightly M11 evaluation stage skips until ConfigMap `m11-evaluation-cases` contains raw cases and a baseline JSON.
