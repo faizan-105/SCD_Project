@@ -19,5 +19,6 @@ Save original screenshots in this directory. Use the filenames below and add the
 | `13-trace-dashboard-drift.png` | Agent trace, AgenticOps dashboard, and drift report | `AgenticOps shows the validation trace, aggregate metrics, and the drift window sample requirement.` |
 | `14-retrieval-evaluation.png` | Retrieval results and reviewed Recall@5/MRR output | `The corpus-specific M6 pilot measured Recall@5 0.9000 and MRR@5 0.8167.` |
 | `15-finetuning-comparison.png` | Revised base and fine-tuned model comparison on the same 60 hand-checked evaluation rows; hosted model omitted because no zero-cost provider was verified | `The base model abstained on all rows; fine-tuning achieved 98.3% score coverage, MAE 2.1186, and 35.6% within one point. One output failed schema validation. Hosted evaluation was omitted to avoid cost.` |
+| `16-jenkins-main-release.png` | Jenkins main build #4 stage view | `Jenkins main build #4 pushed the 12 images, deployed to Minikube, and passed Smoke; the nightly M11 evaluation skipped because the raw-case ConfigMap is absent.` |
 
 Before submission, confirm every file exists, its caption matches the observed state, and no screenshot exposes credentials. The report body is limited to 10 pages; place the screenshots after the report body as the assignment specifies.
