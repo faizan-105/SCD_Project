@@ -23,7 +23,7 @@
 | Jenkins | **Main release build #4 succeeded** | The supplied Jenkins stage screenshot and user confirmation show main build #4 passed Checks, Build and tag, Push, Deploy to test, and Smoke on 2026-12-06 (screenshot 16). The optional nightly M11 evaluation skips because its raw-case ConfigMap is absent. |
 | Final report | Updated draft reviewed and approved by the team | The report body is five pages followed by screenshot appendices. Hosted-model evaluation is omitted by team decision and listed as an unmet comparison item. |
 | Contributions and signatures | **Recorded** | The team reports approximately 30 hours each (~60 total), with Faizan focused on Kubernetes/Docker and Abdul on GitHub Actions/CI/CD. At the team's direction, FA and AM are their manual signatures. Git history currently records commits under Faizan; retain actual authorship history. |
-| Overall remaining estimate | **About 10–15%** | Rough judgment, not a rubric score. Core implementation, corpus, reviewed M11 aggregate, signatures, and Jenkins main release are recorded. Remaining work is final guide/evidence audit, UI checks if any course-required live workflows remain, report PDF review/submission, and optionally supplying raw M11 inputs for the nightly job. |
+| Overall remaining estimate | **About 15–20%** | Rough judgment, not a rubric score. Core implementation, corpus, reviewed M11 aggregate, signatures, and Jenkins main release are recorded. Remaining work is the final guide/evidence audit, browser workflow check, several module evaluation gaps documented below, report PDF submission, and optional raw M11 inputs for the nightly job. |
 
 ## 2. What the project is
 
