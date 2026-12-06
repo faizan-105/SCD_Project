@@ -20,10 +20,11 @@ Open `http://localhost:8000`, sign in, save a profile, and try Discover, Generat
 
 ## 2. Collect source data
 
-Keep credentials in the ignored project `.env` file. Add valid GitHub and Product Hunt API credentials and set `PRODUCT_HUNT_ENABLED=true`. Then run:
+Keep any credentials in the ignored project `.env` file. The public Stack Exchange source needs no API token. For a bounded full-volume collection through the first 15 Stack Exchange pages:
 
 ```powershell
 docker compose run --build --rm ingestion
+docker compose run --rm ingestion python ingest_public.py --max-items 1 --stackoverflow-items 1500
 ```
 
 For a quick local UI seed batch before the full collection, pass the script and its arguments explicitly because the Compose service defines a default command:
@@ -32,9 +33,9 @@ For a quick local UI seed batch before the full collection, pass the script and 
 docker compose run --rm ingestion python ingest_public.py --max-items 25
 ```
 
-This bounded run collects from Hacker News and GitHub without requiring extra credentials. Product Hunt is included only when its token is configured and `PRODUCT_HUNT_ENABLED=true`.
+The collector routes Stack Exchange reads through M5 and stores question titles/metadata with author attribution and canonical URLs; it does not copy answer bodies. Anonymous Stack Exchange paging is capped at page 25. Product Hunt remains optional and is included only when a token is configured and `PRODUCT_HUNT_ENABLED=true`.
 
-Save the per-source added/duplicate/error counts. Sign in to the UI and capture `GET /evidence/stats` through `http://localhost:8000/docs` for the retained card counts and date range. Keep the ingested snapshot in the ignored `data/` directory.
+Save the per-source added/duplicate/error counts. The measured 2026-12-06 snapshot and run metrics are tracked under `eval/ingestion/`; the authoritative live counts are available from the knowledge service `/stats` endpoint. The raw SQLite database remains in the ignored `data/` directory.
 
 ## 3. Review retrieval quality
 
@@ -46,15 +47,11 @@ docker compose --profile evaluation run --build --rm retrieval-eval
 
 Save the Recall@5/MRR output and note the retrieval mode, embedding model, date, and reviewers. Do not report results until every query has reviewed labels.
 
-## 4. Tune and evaluate M11
+## 4. M11 tuning record and Jenkins nightly input
 
-Build at least 20 team-reviewed cases in `eval/verdict/cases.jsonl`, covering GO, PIVOT, NO-GO, and INSUFFICIENT_EVIDENCE. Keep actual evidence and the profile/score inputs; labels must be assigned by people, not copied from model outputs. Run the current Compose configuration:
+The team-reviewed 38-case aggregate comparison and threshold decision are recorded in [`eval/verdict/VERDICT_TUNING.md`](../eval/verdict/VERDICT_TUNING.md). The current decision keeps T_go=70, T_no=50, and floor=1.5. The supplied files do not include the raw per-case request rows or before/after result JSON; `eval/verdict/cases.jsonl` is empty. The report records this limitation. Do not copy the separate synthetic fixtures into `cases.jsonl`.
 
-```powershell
-docker compose --profile evaluation run --build --rm verdict-eval --cases /eval/cases.jsonl --url http://verdict:8000 --output /eval/results-current.json
-```
-
-For before/after tuning, follow [`eval/verdict/README.md`](../eval/verdict/README.md) with the same cases and save both confusion matrices, agreement, and false-GO rate. Update the ConfigMap and report only after reviewers accept the tuning.
+Jenkins can deploy the existing m11-verdict-evaluation CronJob, but its nightly stage will skip until Kubernetes ConfigMap m11-evaluation-cases contains reviewed cases.jsonl rows and baseline.json. Once those raw inputs are available, follow [`eval/verdict/README.md`](../eval/verdict/README.md) to create the ConfigMap. The aggregate markdown is report evidence; it is not a runnable evaluation input.
 
 ## 5. M10 hosted-model comparison (team decision: omit)
 

@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from datetime import date
 
 import httpx
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Body, FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field, HttpUrl
 from redis import Redis
 from redis.exceptions import RedisError
@@ -92,6 +92,26 @@ def card_embedding(text: str) -> list[float] | None:
         return [float(value) for value in vector]
     except (httpx.HTTPError, KeyError, TypeError, ValueError, AttributeError):
         return None
+
+
+def card_embeddings(texts: list[str]) -> list[list[float] | None]:
+    """Embed a page in one local-model call, preserving per-card fallbacks."""
+    if not EMBEDDING_MODEL or not texts:
+        return [None] * len(texts)
+    try:
+        response = httpx.post(EMBEDDING_URL,
+                              json={"model": EMBEDDING_MODEL, "input": [text[:8000] for text in texts]},
+                              timeout=60)
+        response.raise_for_status()
+        vectors = response.json().get("embeddings", [])
+        if isinstance(vectors, list) and len(vectors) == len(texts) and all(
+                isinstance(vector, list) and vector and all(isinstance(v, (int, float)) for v in vector)
+                for vector in vectors):
+            return [[float(value) for value in vector] for vector in vectors]
+    except (httpx.HTTPError, KeyError, TypeError, ValueError, AttributeError):
+        pass
+    # Older embedding servers may not accept a list; retain the existing single-card behavior.
+    return [card_embedding(text) for text in texts]
 
 
 def cosine(left: list[float], right: list[float]) -> float:
@@ -199,6 +219,53 @@ def ingest(card: Card):
     invalidate_search_cache()
     return {"id": card.id, "status": "added", "embedding_indexed": bool(embedding),
             "embedding_model": EMBEDDING_MODEL if embedding else None}
+
+
+@app.post("/cards/bulk")
+def ingest_bulk(cards: list[Card] = Body(min_length=1, max_length=100), embed: bool = Query(True)):
+    """Store one public API page transactionally, optionally embedding as a batch."""
+    cleaned = []
+    seen_urls: set[str] = set()
+    with connection() as db:
+        for card in cards:
+            url = str(card.url)
+            exists = url in seen_urls or db.execute("SELECT 1 FROM cards WHERE url=?", (url,)).fetchone()
+            if exists:
+                cleaned.append((card, None, "duplicate"))
+                continue
+            seen_urls.add(url)
+            fields = {key: sanitize_untrusted(getattr(card, key) or "") for key in
+                      ("name", "summary", "problem", "customer", "niche", "stage", "text")}
+            cleaned.append((card, fields, "added"))
+        pending = [(card, fields) for card, fields, status in cleaned if status == "added"]
+        embedding_inputs = [" ".join((fields["name"], fields["summary"], fields["problem"],
+                                      fields["customer"], fields["niche"], fields["text"]))
+                           for _, fields in pending]
+        embeddings = card_embeddings(embedding_inputs) if embed else [None] * len(pending)
+        fetched = date.today().isoformat()
+        results = []
+        try:
+            for (card, fields), embedding in zip(pending, embeddings):
+                values = (card.id, fields["name"], fields["summary"], fields["problem"], fields["customer"],
+                          fields["niche"], fields["stage"], card.source, str(card.url),
+                          card.published_at.isoformat() if card.published_at else None, fetched, fields["text"],
+                          json.dumps(embedding) if embedding else None, EMBEDDING_MODEL if embedding else None)
+                db.execute("INSERT INTO cards (id,name,summary,problem,customer,niche,stage,source,url,published_at,fetched_at,text,embedding_json,embedding_model) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", values)
+                db.execute("INSERT INTO cards_fts (id,name,summary,problem,customer,niche,text) VALUES (?,?,?,?,?,?,?)",
+                           (card.id, fields["name"], fields["summary"], fields["problem"], fields["customer"], fields["niche"], fields["text"]))
+                results.append({"id": card.id, "status": "added", "embedding_indexed": bool(embedding)})
+            db.commit()
+        except sqlite3.IntegrityError as exc:
+            db.rollback()
+            raise HTTPException(status_code=409, detail="A card ID or URL already exists") from exc
+    result_by_id = {row["id"]: row for row in results}
+    output = [result_by_id.get(card.id, {"id": card.id, "status": "duplicate", "embedding_indexed": False})
+              for card, _, _ in cleaned]
+    if results:
+        invalidate_search_cache()
+    return {"results": output, "added": len(results),
+            "duplicates": len(output) - len(results),
+            "embedding_indexed": sum(row["embedding_indexed"] for row in results)}
 
 
 @app.get("/search")

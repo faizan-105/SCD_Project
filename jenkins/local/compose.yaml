@@ -35,8 +35,15 @@ services:
     volumes:
       - jenkins-home:/var/jenkins_home
       - jenkins-certs:/certs/client:ro
+    networks:
+      - default
+      - minikube
 
 volumes:
   jenkins-home:
   jenkins-certs:
   docker-data:
+
+networks:
+  minikube:
+    external: true
