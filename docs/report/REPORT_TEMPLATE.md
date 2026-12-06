@@ -4,13 +4,13 @@
 **Team:** Faizan Ahmed (24I-3145) and Abdul Mueed (24I-3084)<br>
 **Date:** 6 December 2026
 
-**Working draft — not submission-ready.** The M11 branch demonstration is synthetic, not human-labeled verdict evaluation or accuracy. The team reports approximately 60 project hours, split at approximately 30 hours each; participant names and IDs are listed in the contribution sheet and signature fields are left blank for manual signatures. The updated PDF was rendered and checked; the team has reviewed and approved its contents. Screenshot 02 is unavailable because no merge-conflict PR occurred. GitHub Actions and Jenkins feature-branch CI passed; Minikube was deployed separately, while Jenkins main-branch push/deploy was not run. See [`CONTRIBUTIONS.md`](../CONTRIBUTIONS.md).
+**Working draft — not submission-ready.** The M11 branch demonstration is synthetic, not human-labeled verdict evaluation or accuracy. The team reports approximately 60 project hours, split at approximately 30 hours each; the team-provided contribution table records Faizan's Kubernetes/Docker work, Abdul's GitHub Actions/CI/CD work, and initials FA and AM. The team reports that the merge-conflict PR was resolved and merged; screenshot 02 captures the conflict before resolution. GitHub Actions and Jenkins feature-branch CI passed; Minikube was deployed separately, while Jenkins main-branch push/deploy was not run. See [`CONTRIBUTIONS.md`](../CONTRIBUTIONS.md).
 
 ## 1. Summary and scope
 
 This project is a student-facing idea discovery and validation system. It gathers public product and project signals, retrieves cited cards, asks a local rubric scorer to assess six dimensions, and uses a deterministic verdict engine for GO, PIVOT, NO-GO, or INSUFFICIENT EVIDENCE. Profiles affect feasibility and goal-specific weights. The repository contains an implementation of the service stack, local Compose setup, Kubernetes manifests, CI/CD configuration, ingestion and fine-tuning workflows, and this report draft.
 
-The production scoring path is configured for local Ollama. Hosted fallback is opt-in and disabled by default; M10 and M5 both block hosted calls unless explicitly enabled. The team prepared a 300-row labeled set, fine-tuned Qwen2.5-1.5B-Instruct on Kaggle GPUs, and evaluated base and fine-tuned models on the same 60 held-out rows. Fine-tuning achieved 98.3% score coverage but weak accuracy, and one output failed score-schema validation; the baseline abstained on every held-out row. Retrieval, Minikube and UI evidence are recorded elsewhere in this report. Hosted evaluation was intentionally omitted to preserve zero cost; report/PDF review and confirmation of the required signature format remain. See `docs/IMPLEMENTATION_STATUS.md` for the module-by-module record.
+The production scoring path is configured for local Ollama. Hosted fallback is opt-in and disabled by default; M10 and M5 both block hosted calls unless explicitly enabled. The team prepared a 300-row labeled set, fine-tuned Qwen2.5-1.5B-Instruct on Kaggle GPUs, and evaluated base and fine-tuned models on the same 60 held-out rows. Fine-tuning achieved 98.3% score coverage but weak accuracy, and one output failed score-schema validation; the baseline abstained on every held-out row. Retrieval, Minikube and UI evidence are recorded elsewhere in this report. The team elected to omit hosted-model evaluation; it is an unmet comparison item and is reported as a limitation. The contribution table records the initials requested by the team. See `docs/IMPLEMENTATION_STATUS.md` for the module-by-module record.
 
 ## 2. Architecture and modules
 
@@ -44,7 +44,7 @@ The browser calls only M1. M4 source collection and hosted scorer fallback use M
 | M6 | Source cards, URL dedupe, optional Ollama embeddings, reciprocal-rank fusion, deterministic lexical reranking, source/date filters | `knowledge` Deployment with persistent volume | `nomic-embed-text:latest`; 20-query pilot Recall@5 0.9000 and MRR@5 0.8167 (screenshot 14); independent review and FTS5 comparison pending |
 | M7 | Niche clusters, six-month dated-card trend labels (25% change; 20-card saturation proxy), evidence-linked gaps | `analyst` Deployment | Runtime available; measured niche coverage and trend-quality review remain pending |
 | M8 | Up to three Ollama hypothesis/gap-analysis/skeptic rounds, M12 local semantic evidence filter with lexical fallback, cited template fallback | `ideation` Deployment | Round-limit/citation/revision checks added to CI/Jenkins; local-model run and debate/rejection evaluation pending |
-| M9/M10 | Six rubric dimensions mapped to four specialist roles; bounded-concurrency Ollama scorer and opt-in hosted fallback (disabled by default) | `scorer` Deployment | Revised 60-row Kaggle comparison in Section 5; accuracy remains weak; hosted comparison omitted to preserve zero cost |
+| M9/M10 | Six rubric dimensions mapped to four specialist roles; bounded-concurrency Ollama scorer and opt-in hosted fallback (disabled by default) | `scorer` Deployment | Revised 60-row Kaggle comparison in Section 5; accuracy remains weak; hosted comparison omitted by team decision |
 | M11 | Gates, goal weights, thresholds, confidence, sensitivity, what-if | `verdict` Deployment and ConfigMap | Nine verdict unit tests passed locally. A 20-case synthetic logic demo exercised all four branches with 20/20 intended-branch matches; it includes 100 generated fictional responses and reports no accuracy. Human-labeled evaluation remains unavailable. |
 | M12 | Input rail, evidence-ID validation, Ollama entailment review with a 0.75 confidence floor, and a reported lexical fallback | `critic` Deployment | Challenge/what-if path captured in screenshot 11; injection and semantic-accuracy evaluation remain pending |
 | M13 | Trace store, replay, budgets, approval metrics, drift endpoint | `agentops` Deployment | Dashboard/trace captured in screenshot 13 (1 run, 10 steps, $0, 0 errors); approval-path and sufficient-sample drift evaluations pending |
@@ -96,15 +96,15 @@ The engine reports confidence, weakest dimension, sensitivity, and what-if candi
 
 The initial training run used Qwen2.5-1.5B-Instruct (1.5B parameters) with LLaMA-Factory 0.9.5, 4-bit bitsandbytes QLoRA, LoRA rank 8, learning rate 1e-4, three epochs, gradient accumulation 8, and seed 17. Training ran on Kaggle using two Tesla T4 GPUs and took 318.2 seconds. After correcting the split guard, the model was retrained on the revised idea-isolated 240-row training split and evaluated on 60 reviewed rows (10 per dimension across 10 held-out ideas). The supplied revised-run archive did not include its trainer state or loss plots; the tracked trainer state/loss plots therefore document the initial run only. The initial run's train loss was 0.4658 and final evaluation loss was 0.1583. These language-model losses do not measure score accuracy.
 
-The revised results below use the same 60 hand-checked held-out prompts for both models, with a revised idea-isolated split that preserves observed dimension/score labels in training. The baseline returned a valid abstention for every case, so it has zero score coverage and no computable MAE. The fine-tuned model returned valid JSON on all 60, with a valid numeric score schema and score coverage on 59 (98.3%). Its MAE was 2.1186/5 and 35.6% were within one point; supplied evidence-ID precision was 100%. One row (46) failed score-schema validation. This improves on the first split's MAE of 2.4833 and 25% within one point, but accuracy is still weak. A label audit had found the original split placed all three learning-dimension score-4 examples in evaluation and none in training; the split generator now preserves at least one training example for each observed dimension/score label. Hosted fallback was not evaluated because no verified zero-cost hosted provider was available; reported local inference cost was $0.
+The revised results below use the same 60 hand-checked held-out prompts for both models, with a revised idea-isolated split that preserves observed dimension/score labels in training. The baseline returned a valid abstention for every case, so it has zero score coverage and no computable MAE. The fine-tuned model returned valid JSON on all 60, with a valid numeric score schema and score coverage on 59 (98.3%). Its MAE was 2.1186/5 and 35.6% were within one point; supplied evidence-ID precision was 100%. One row (46) failed score-schema validation. This improves on the first split's MAE of 2.4833 and 25% within one point, but accuracy is still weak. A label audit had found the original split placed all three learning-dimension score-4 examples in evaluation and none in training; the split generator now preserves at least one training example for each observed dimension/score label. The team elected to omit hosted-model evaluation; the recorded local inference cost was $0.
 
 | Model | Examples | MAE | Within 1 point | Score coverage | Valid JSON / schema | Evidence ID precision | Mean latency | Mean cost / score |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Base Qwen2.5-1.5B-Instruct | 60 | N/A (all abstained) | N/A | 0% | 100% / 100% | N/A (no citations) | 2,984 ms | $0.0000 |
 | Fine-tuned Qwen2.5-1.5B-Instruct | 60 | 2.1186 | 35.6% | 98.3% | 100% / 98.3% | 100% | 3,057 ms | $0.0000 |
-| Hosted fallback | Not run | N/A | N/A | N/A | N/A | N/A | N/A | N/A |
+| Hosted fallback | Omitted by team decision | N/A | N/A | N/A | N/A | N/A | N/A | N/A |
 
-Fine-tuned MAE by rubric dimension was demand pain 1.8, competition 2.0, differentiation 1.9, feasibility 3.11, risk 2.4, and learning 1.6. One output (row 46) failed score-schema validation. The experiment is limited by the small, single-public-card-per-example dataset and should not be treated as evidence of market validation or production calibration. Revised predictions and metrics are retained under [`eval/finetuning/`](../../eval/finetuning/); the trainer state and loss plots in that directory are from the initial run.
+Fine-tuned MAE by rubric dimension was demand pain 1.8, competition 2.0, differentiation 1.9, feasibility 3.11, risk 2.4, and learning 1.6. One output (row 46) failed score-schema validation. The hosted-model comparison was omitted by team decision; therefore, the required three-way comparison is incomplete. The experiment is limited by the small, single-public-card-per-example dataset and should not be treated as evidence of market validation or production calibration. Revised predictions and metrics are retained under [`eval/finetuning/`](../../eval/finetuning/); the trainer state and loss plots in that directory are from the initial run.
 
 Per-split label counts are in [`label_distribution.csv`](../../eval/finetuning/label_distribution.csv). The revised run used the score-coverage candidate split after its local label-distribution guard was added.
 
@@ -120,7 +120,7 @@ On 2026-12-05, the existing Minikube profile was restarted with Calico and metri
 
 ## 8. Known limits and next steps
 
-Known limits in the current repository include FTS5 fallback when no embedding model is configured, heuristic niche analysis, an M8 debate capped at three rounds, model-dependent M12 support judgments with an explicitly marked lexical fallback, weak fine-tuned score accuracy and zero baseline score coverage on the 60-row evaluation, one fine-tuned schema-invalid output, no hosted-model comparison, no mid-run budget resume after a cap stops a workflow, and no recorded-window drift evidence. The source corpus remains below the required volume and source count; a human-labeled M11 evaluation, a main-branch Jenkins push/deploy run, and final report/PDF review remain outstanding. Approximately 60 team hours (~30 each) are recorded in the contribution sheet. Screenshot 02 is absent because no merge-conflict PR was performed. The feature-branch Jenkins run and synthetic M11 branch demonstration are complete.
+Known limits in the current repository include FTS5 fallback when no embedding model is configured, heuristic niche analysis, an M8 debate capped at three rounds, model-dependent M12 support judgments with an explicitly marked lexical fallback, weak fine-tuned score accuracy and zero baseline score coverage on the 60-row evaluation, one fine-tuned schema-invalid output, no hosted-model comparison, no mid-run budget resume after a cap stops a workflow, and no recorded-window drift evidence. The source corpus remains below the required volume and source count; a human-labeled M11 evaluation, a main-branch Jenkins push/deploy run, and final report/PDF review remain outstanding. Approximately 60 team hours (~30 each) are recorded in the contribution sheet. The merge-conflict PR was resolved and merged according to the team; screenshot 02 records the genuine conflict before resolution. The feature-branch Jenkins run and synthetic M11 branch demonstration are complete.
 
 ## Screenshots and captions
 
@@ -131,6 +131,12 @@ Capture and caption the required evidence using [the screenshot checklist](../sc
 ![The active main ruleset requires a pull request, one approval, quality, and all 12 Docker checks.](../screenshots/01-protected-main-pr.png)
 
 The active `main` ruleset targets the default branch, requires one pull-request approval, and lists the quality check plus all 12 Docker checks.
+
+### 02. Merge-conflict pull request
+
+![Abdul's pull request shows the conflict with main before it was resolved.](../screenshots/02-merge-conflict-pr.png)
+
+The second documentation PR conflicted with the first on the same line. The team reports resolving and merging the PR after review; this screenshot records the conflict state.
 
 ### 03. GitHub Actions pull-request checks
 
@@ -156,7 +162,7 @@ Jenkins build #3 passed the configured checks and built/tagged all 12 local imag
 
 The build #2 console log reports that `scripts/build_images.sh` was denied execution during Build and tag (exit code 126), after Checks passed. Push, deployment, smoke, and nightly stages were skipped. Build #3 later passed after the script-execution fix.
 
-No merge-conflict PR was performed, so the planned conflict-resolution evidence (screenshot 02) is not included or claimed.
+The merge-conflict PR was completed and merged according to the team. Screenshot 02 records the genuine conflict before resolution.
 
 ### 07. Kubernetes workloads
 
@@ -218,7 +224,7 @@ The corpus-specific pilot measured Recall@5 0.9000 and MRR@5 0.8167; see the ful
 
 ![Base and fine-tuned Qwen2.5-1.5B comparison on 60 held-out examples; hosted model omitted.](../screenshots/15-finetuning-comparison.png)
 
-The base model abstained on all rows. The fine-tuned model had 98.3% score coverage, MAE 2.1186, and 35.6% within one point; one response failed score-schema validation. No hosted model was run because the team required a zero-cost evaluation.
+The base model abstained on all rows. The fine-tuned model had 98.3% score coverage, MAE 2.1186, and 35.6% within one point; one response failed score-schema validation. Hosted-model evaluation was omitted by team decision, so the required three-way comparison is incomplete.
 
 ### Validate smoke run
 

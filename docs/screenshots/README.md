@@ -5,7 +5,7 @@ Save original screenshots in this directory. Use the filenames below and add the
 | File | Capture | Caption to use in report |
 |---|---|---|
 | `01-protected-main-pr.png` | Active `main` ruleset requiring a pull request, one approval, quality, and all 12 Docker checks | `The active main ruleset requires a pull request, one approval, the quality check, and all 12 Docker checks.` |
-| `02-merge-conflict-pr.png` | Not captured; the team confirmed no merge-conflict PR exists | Do not claim a conflict was resolved. Omit this screenshot unless the team completes a real conflict-resolution PR. |
+| `02-merge-conflict-pr.png` | Abdul's PR showing the genuine conflict with `main`; the team reports it was resolved and merged afterward | `The second documentation PR conflicted with the first on the same line; the team resolved and merged it after review.` |
 | `03-github-actions-green.png` | Successful GitHub Actions checks | `GitHub Actions completed the required checks successfully.` |
 | `04-github-actions-failing.png` | PR check run #2; all 12 Docker matrix jobs failed because `aquasecurity/trivy-action@0.24.0` could not be resolved; quality passed | `This earlier CI run failed because the pinned Trivy action version could not be resolved; the quality job passed. The action reference was corrected before the successful run.` |
 | `05-jenkins-green.png` | Successful Jenkins feature-branch checks and local image build | `Jenkins passed the checks and built all 12 local images; main-only push, deployment, smoke, and nightly stages were skipped on this feature branch.` |

@@ -56,9 +56,9 @@ docker compose --profile evaluation run --build --rm verdict-eval --cases /eval/
 
 For before/after tuning, follow [`eval/verdict/README.md`](../eval/verdict/README.md) with the same cases and save both confusion matrices, agreement, and false-GO rate. Update the ConfigMap and report only after reviewers accept the tuning.
 
-## 5. Fine-tune and compare M10
+## 5. M10 hosted-model comparison (team decision: omit)
 
-Use a supported free Colab/Kaggle GPU rather than downloading another large model to this laptop. Prepare at least 300 evidence-backed examples, hand-check at least 60, and split by idea as described in [`jobs/finetuning/README.md`](../jobs/finetuning/README.md). Train, export, import the adapter, and run the base/fine-tuned/hosted comparison on the same held-out rows. Save metrics and one case where fine-tuning did not help. If the team cannot complete training, report that as a limitation; do not invent a comparison.
+Per the team's decision, do not run a hosted model. Keep the report explicit that the required three-way comparison is incomplete. The base/fine-tuned results remain the only measured comparison; do not fill hosted metrics with estimates.
 
 ## 6. Deploy to Minikube and capture platform evidence
 
@@ -68,4 +68,45 @@ Use the Calico Minikube sequence in [`README.md`](../README.md#minikube-deployme
 
 Open the [project pull request](https://github.com/faizan-105/SCD_Project/pull/new/docs/finalization-runbook), let GitHub Actions finish, and capture both real green and failing runs. Configure protected `main`; complete the planned conflict-resolution PR and Jenkins success/failure exercises without merging a deliberately failing change. Capture all filenames listed in [`screenshots/README.md`](screenshots/README.md).
 
-Fill [`report/REPORT_TEMPLATE.md`](report/REPORT_TEMPLATE.md) from saved measurements, keep its body within 10 pages, and put screenshots after the body. Complete [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md) together after Abdul's actual commits and review; both members must confirm hours, ownership, and signatures. Keep the AI-use log accurate.
+Keep [`report/REPORT_TEMPLATE.md`](report/REPORT_TEMPLATE.md) aligned with measured results, keep its body within 10 pages, and put screenshots after the body. The contribution table records the team's confirmed 50/50 split, approximate hours, work areas, and requested initials; retain actual Git authorship history. Keep the AI-use log accurate.
+
+## 8. Team exercise evidence and remaining release demo
+
+### Merge-conflict PR — completed per team
+
+The team reports that the conflict was resolved and the PR merged. Screenshot `docs/screenshots/02-merge-conflict-pr.png` records the genuine conflict before resolution. The completed resolution leaves `docs/merge-conflict-exercise.md` with a joint completion line.
+
+The following steps describe the exercise that was performed, for audit context:
+
+Use two branches and change the same sentence in a disposable documentation file. This creates a real, reviewable conflict without risking application code.
+
+1. Faizan creates `task/faizan/conflict-demo` from the latest `main`, adds `docs/merge-conflict-exercise.md` with one sentence (for example, `Conflict exercise owner: Faizan.`), commits, pushes, and opens a PR to `main`. Do not merge it yet.
+2. Abdul creates `task/abdul/conflict-demo` from that same latest `main`, adds the same file and same line but with different wording (for example, `Conflict exercise owner: Abdul.`), commits, pushes, and opens a second PR to `main`.
+3. Merge Faizan's PR after its required approval and checks pass. The second PR should now show that it conflicts with `main`.
+4. On Abdul's branch, merge the latest `main`, resolve the conflict while noting both members' contributions, then commit and push. The second PR should become mergeable; get its required review/checks and merge it.
+5. Capture the second PR while GitHub shows the conflict and again after resolution. Save the conflict screenshot as `docs/screenshots/02-merge-conflict-pr.png`; keep both captures factual and unedited.
+
+Example local resolution commands on Abdul's branch:
+
+```powershell
+git fetch origin
+git switch task/abdul/conflict-demo
+git merge origin/main
+# Edit docs/merge-conflict-exercise.md to resolve the conflict.
+git add docs/merge-conflict-exercise.md
+git commit -m "docs: resolve contribution exercise conflict"
+git push
+```
+
+### Jenkins release demonstration
+
+The feature-branch build already demonstrates Checks and local image builds. The Jenkinsfile deliberately skips Push, Deploy, and Smoke outside `main`. A main run pushes 12 images and updates workloads in `idea-validator`; capture the current Minikube state first and use the team's test registry/context.
+
+1. Confirm `main` is protected, the desired code is merged to `main`, and all required GitHub checks passed.
+2. Configure a registry reachable by the Jenkins Docker-in-Docker daemon. Store registry credentials in Jenkins credentials, never in the repository. Set the Jenkins `REGISTRY` value to the registry namespace used for `idea-*` images. Log in through the Jenkins Docker daemon and confirm a disposable test image can be pushed before the release.
+3. Use a Jenkins agent with `docker`, `kubectl`, and network access to both the registry and Minikube API. Provide its Kubernetes context through a Jenkins secret-file credential or protected agent-side kubeconfig. Verify `kubectl get pods -n idea-validator` from that agent first. A kubeconfig that points to `127.0.0.1` or references local certificate paths may not work inside a Jenkins container; configure a reachable API endpoint and embedded certificates.
+4. Scan the multibranch pipeline and run the discovered `main` job. Observe Checks, Build and tag, Push, Deploy to test, and Smoke. Confirm the tag matches the checked-out commit SHA and that rollout statuses and the smoke check pass.
+5. Capture the successful Jenkins stage/console view, resulting image tags, and `kubectl get pods -n idea-validator`. Claim only stages that actually ran.
+6. For a failing Jenkins demonstration, use a throwaway feature branch with a reversible intentional check failure. Capture its failed Checks stage and discard the branch. Never add a deliberate failure to `main` or run a deliberately failing release against the test deployment.
+
+The current local Jenkins Compose service does not mount a Kubernetes context, and the release job needs `kubectl` available on its agent. If either prerequisite is missing, configure a suitable agent/context before running `main`; do not claim release success until Push, Deploy, rollout checks, and Smoke have passed.
