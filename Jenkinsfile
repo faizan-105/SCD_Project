@@ -3,7 +3,8 @@ pipeline {
   triggers { cron('H 2 * * *') }
   options { timestamps(); disableConcurrentBuilds() }
   environment {
-    REGISTRY = "${env.REGISTRY ?: 'local'}"
+    REGISTRY = "${env.REGISTRY ?: 'docker.io/dgfaizan'}"
+    REGISTRY_HOST = "${env.REGISTRY_HOST ?: 'docker.io'}"
     TAG = "${env.GIT_COMMIT ?: 'dev'}"
     NAMESPACE = "idea-validator"
   }
@@ -32,73 +33,89 @@ pipeline {
     stage('Push') {
       when { branch 'main' }
       steps {
-        sh '[ "$REGISTRY" != local ] || { echo "Set Jenkins REGISTRY and registry credentials"; exit 1; }'
-        sh 'sh ./scripts/push_images.sh "$REGISTRY" "$TAG"'
+        script {
+          if (env.REGISTRY == 'local') {
+            error('Set the Jenkins REGISTRY environment variable to your registry namespace before release.')
+          }
+        }
+        withCredentials([usernamePassword(credentialsId: 'container-registry', usernameVariable: 'REGISTRY_USER', passwordVariable: 'REGISTRY_PASSWORD')]) {
+          sh '''
+            set +x
+            printf '%s' "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" --username "$REGISTRY_USER" --password-stdin
+            trap 'docker logout "$REGISTRY_HOST" >/dev/null 2>&1 || true' EXIT
+            sh ./scripts/push_images.sh "$REGISTRY" "$TAG"
+          '''
+        }
       }
     }
     stage('Deploy to test') {
       when { branch 'main' }
       steps {
-        sh 'kubectl set image deployment/verdict verdict="$REGISTRY/idea-verdict:$TAG" -n "$NAMESPACE"'
-        sh 'kubectl set image deployment/tool-layer tool-layer="$REGISTRY/idea-tool-layer:$TAG" -n "$NAMESPACE"'
-        sh 'kubectl set image deployment/knowledge knowledge="$REGISTRY/idea-knowledge:$TAG" -n "$NAMESPACE"'
-        sh 'kubectl set image deployment/analyst analyst="$REGISTRY/idea-analyst:$TAG" -n "$NAMESPACE"'
-        sh 'kubectl set image deployment/ideation ideation="$REGISTRY/idea-ideation:$TAG" -n "$NAMESPACE"'
-        sh 'kubectl set image deployment/agentops agentops="$REGISTRY/idea-agentops:$TAG" -n "$NAMESPACE"'
-        sh 'kubectl set image deployment/scorer scorer="$REGISTRY/idea-scorer:$TAG" -n "$NAMESPACE"'
-        sh 'kubectl set image deployment/critic critic="$REGISTRY/idea-critic:$TAG" -n "$NAMESPACE"'
-        sh 'kubectl set image deployment/orchestrator orchestrator="$REGISTRY/idea-orchestrator:$TAG" -n "$NAMESPACE"'
-        sh 'kubectl set image deployment/gateway gateway="$REGISTRY/idea-gateway:$TAG" -n "$NAMESPACE"'
-        sh 'kubectl set image cronjob/public-scout scout="$REGISTRY/idea-ingestion:$TAG" -n "$NAMESPACE"'
-        sh 'kubectl set image cronjob/m11-verdict-evaluation evaluate="$REGISTRY/idea-verdict-eval:$TAG" -n "$NAMESPACE"'
-        sh 'kubectl rollout status deployment/verdict -n "$NAMESPACE" --timeout=180s'
-        sh 'kubectl rollout status deployment/tool-layer -n "$NAMESPACE" --timeout=180s'
-        sh 'kubectl rollout status deployment/knowledge -n "$NAMESPACE" --timeout=180s'
-        sh 'kubectl rollout status deployment/analyst -n "$NAMESPACE" --timeout=180s'
-        sh 'kubectl rollout status deployment/ideation -n "$NAMESPACE" --timeout=180s'
-        sh 'kubectl rollout status deployment/agentops -n "$NAMESPACE" --timeout=180s'
-        sh 'kubectl rollout status deployment/scorer -n "$NAMESPACE" --timeout=180s'
-        sh 'kubectl rollout status deployment/critic -n "$NAMESPACE" --timeout=180s'
-        sh 'kubectl rollout status deployment/orchestrator -n "$NAMESPACE" --timeout=180s'
-        sh 'kubectl rollout status deployment/gateway -n "$NAMESPACE" --timeout=180s'
+        withCredentials([file(credentialsId: 'idea-validator-kubeconfig', variable: 'KUBECONFIG')]) {
+          sh '''
+            set -eu
+            kubectl config current-context
+            kubectl set image deployment/verdict verdict="$REGISTRY/idea-verdict:$TAG" -n "$NAMESPACE"
+            kubectl set image deployment/tool-layer tool-layer="$REGISTRY/idea-tool-layer:$TAG" -n "$NAMESPACE"
+            kubectl set image deployment/knowledge knowledge="$REGISTRY/idea-knowledge:$TAG" -n "$NAMESPACE"
+            kubectl set image deployment/analyst analyst="$REGISTRY/idea-analyst:$TAG" -n "$NAMESPACE"
+            kubectl set image deployment/ideation ideation="$REGISTRY/idea-ideation:$TAG" -n "$NAMESPACE"
+            kubectl set image deployment/agentops agentops="$REGISTRY/idea-agentops:$TAG" -n "$NAMESPACE"
+            kubectl set image deployment/scorer scorer="$REGISTRY/idea-scorer:$TAG" -n "$NAMESPACE"
+            kubectl set image deployment/critic critic="$REGISTRY/idea-critic:$TAG" -n "$NAMESPACE"
+            kubectl set image deployment/orchestrator orchestrator="$REGISTRY/idea-orchestrator:$TAG" -n "$NAMESPACE"
+            kubectl set image deployment/gateway gateway="$REGISTRY/idea-gateway:$TAG" -n "$NAMESPACE"
+            kubectl set image cronjob/public-scout scout="$REGISTRY/idea-ingestion:$TAG" -n "$NAMESPACE"
+            kubectl set image cronjob/m11-verdict-evaluation evaluate="$REGISTRY/idea-verdict-eval:$TAG" -n "$NAMESPACE"
+            for deployment in verdict tool-layer knowledge analyst ideation agentops scorer critic orchestrator gateway; do
+              kubectl rollout status "deployment/$deployment" -n "$NAMESPACE" --timeout=180s
+            done
+          '''
+        }
       }
       post {
         unsuccessful {
-          sh '''
-            set +e
-            for deployment in gateway orchestrator critic scorer agentops knowledge analyst ideation tool-layer verdict; do
-              kubectl rollout undo "deployment/$deployment" -n "$NAMESPACE"
-            done
-          '''
+          withCredentials([file(credentialsId: 'idea-validator-kubeconfig', variable: 'KUBECONFIG')]) {
+            sh '''
+              set +e
+              for deployment in gateway orchestrator critic scorer agentops knowledge analyst ideation tool-layer verdict; do
+                kubectl rollout undo "deployment/$deployment" -n "$NAMESPACE"
+              done
+            '''
+          }
         }
       }
     }
     stage('Smoke') {
       when { branch 'main' }
       steps {
-        sh '''
-          set -eu
-          kubectl port-forward service/verdict 18000:8000 -n "$NAMESPACE" >/tmp/idea-verdict-port-forward.log 2>&1 &
-          PF_PID=$!
-          trap 'kill "$PF_PID" 2>/dev/null || true' EXIT
-          sleep 2
-          VERDICT_URL=http://127.0.0.1:18000 sh ./scripts/smoke_test.sh
-        '''
+        withCredentials([file(credentialsId: 'idea-validator-kubeconfig', variable: 'KUBECONFIG')]) {
+          sh '''
+            set -eu
+            kubectl port-forward service/verdict 18000:8000 -n "$NAMESPACE" >/tmp/idea-verdict-port-forward.log 2>&1 &
+            PF_PID=$!
+            trap 'kill "$PF_PID" 2>/dev/null || true' EXIT
+            sleep 2
+            VERDICT_URL=http://127.0.0.1:18000 sh ./scripts/smoke_test.sh
+          '''
+        }
       }
     }
     stage('Nightly verdict evaluation') {
       when { allOf { triggeredBy 'TimerTrigger'; branch 'main' } }
       steps {
-        script {
-          if (sh(returnStatus: true, script: 'kubectl get configmap m11-evaluation-cases -n "$NAMESPACE" >/dev/null 2>&1') != 0) {
-            echo 'Skipping nightly M11 evaluation: ConfigMap m11-evaluation-cases is not configured.'
-          } else {
-            sh '''
-              set -eu
-              kubectl create job --from=cronjob/m11-verdict-evaluation "m11-eval-${BUILD_NUMBER}" -n "$NAMESPACE"
-              kubectl wait --for=condition=complete "job/m11-eval-${BUILD_NUMBER}" -n "$NAMESPACE" --timeout=20m
-              kubectl logs "job/m11-eval-${BUILD_NUMBER}" -n "$NAMESPACE"
-            '''
+        withCredentials([file(credentialsId: 'idea-validator-kubeconfig', variable: 'KUBECONFIG')]) {
+          script {
+            if (sh(returnStatus: true, script: 'kubectl get configmap m11-evaluation-cases -n "$NAMESPACE" >/dev/null 2>&1') != 0) {
+              echo 'Skipping nightly M11 evaluation: ConfigMap m11-evaluation-cases is not configured.'
+            } else {
+              sh '''
+                set -eu
+                kubectl create job --from=cronjob/m11-verdict-evaluation "m11-eval-${BUILD_NUMBER}" -n "$NAMESPACE"
+                kubectl wait --for=condition=complete "job/m11-eval-${BUILD_NUMBER}" -n "$NAMESPACE" --timeout=20m
+                kubectl logs "job/m11-eval-${BUILD_NUMBER}" -n "$NAMESPACE"
+              '''
+            }
           }
         }
       }

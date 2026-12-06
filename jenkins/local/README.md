@@ -34,7 +34,32 @@ Open `http://localhost:18080`, paste the password, choose **Install suggested pl
 
 The branch build should execute **Checks** and **Build and tag**. **Push**, **Deploy to test**, and **Smoke** should be skipped because this is not `main`. The Docker daemon used by this job is isolated in the `docker` service; built images and Jenkins data persist in Docker volumes.
 
-Do not run the `main` pipeline until a registry and Jenkins Kubernetes context have been configured. The pipeline pushes 12 images and changes Minikube deployments on `main`.
+## Prepare the main-branch release demonstration
+
+The Jenkins container needs `kubectl` and a route to the Minikube API. The local Compose file attaches the Jenkins service to the existing Docker network named `minikube`; keep the Minikube profile running. The Dockerfile installs the same kubectl minor version observed on the current cluster (v1.37.0). Rebuild and restart Jenkins after pulling a change to these files:
+
+```powershell
+docker compose -f jenkins/local/compose.yaml up -d --build
+```
+
+In Jenkins, add these global credentials:
+
+1. **Username with password**, ID `container-registry`: use Docker Hub username `dgfaizan` and a Docker Hub access token as the password. The Jenkinsfile defaults to `REGISTRY=docker.io/dgfaizan` and `REGISTRY_HOST=docker.io`.
+2. **Secret file**, ID `idea-validator-kubeconfig`: upload a flattened kubeconfig with embedded certificates. Keep the source file outside the repository; it contains cluster credentials.
+
+For this Minikube Docker network, the kubeconfig API server must be reachable as `https://192.168.49.2:8443` from Jenkins. Create a temporary flattened copy in PowerShell, then change only its server URL from the host-only `https://127.0.0.1:61783` to that address before uploading it as the secret file:
+
+```powershell
+$jenkinsKubeconfig = Join-Path $env:TEMP 'jenkins-minikube.yaml'
+kubectl config view --minify --raw --flatten -o yaml | Set-Content -Encoding ascii $jenkinsKubeconfig
+(Get-Content $jenkinsKubeconfig -Raw).Replace('https://127.0.0.1:61783', 'https://192.168.49.2:8443') | Set-Content -Encoding ascii $jenkinsKubeconfig
+```
+
+After uploading, verify the Jenkinsfile's credentials IDs match exactly. In the multibranch pipeline's branch filter, include `main` as well as `docs/finalization-runbook`; scan branches to discover `main`. The Jenkinsfile runs Push, Deploy, and Smoke only on `main`.
+
+Before starting the release, verify from a Jenkins build that `kubectl config current-context` and `kubectl get pods -n idea-validator` work. Then run the `main` branch job. It pushes 12 commit-tagged images, updates the Deployments and CronJobs, waits for Deployment rollouts, and smoke-tests the verdict service. Capture the successful stages and resulting pod state. If a release stage fails, inspect the Jenkins console and confirm rollback before retrying.
+
+Do not place registry tokens or kubeconfig contents in the repository, Jenkinsfile, build parameters, or console output. Do not run the release against a cluster or namespace that is not the team's test environment.
 
 ## Stop Jenkins
 

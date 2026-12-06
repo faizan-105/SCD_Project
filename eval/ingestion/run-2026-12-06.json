@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-06",
+  "final_store": {
+    "cards": 1581,
+    "by_source": {
+      "github": 50,
+      "hackernews": 31,
+      "stackoverflow": 1500
+    },
+    "embedding_model": "nomic-embed-text:latest",
+    "embedding_indexed": 403,
+    "embedding_coverage": 0.2549
+  },
+  "successful_runs": [
+    {
+      "source": "stackoverflow",
+      "requested_items": 1422,
+      "api_start_page": 1,
+      "added": 1078,
+      "duplicates": 344,
+      "dropped": 0,
+      "errors": 0,
+      "elapsed_seconds": 24.815
+    },
+    {
+      "source": "stackoverflow",
+      "requested_items": 100,
+      "api_start_page": 16,
+      "added": 100,
+      "duplicates": 0,
+      "dropped": 0,
+      "errors": 0,
+      "elapsed_seconds": 1.666
+    },
+    {
+      "source": "github",
+      "requested_items": 1,
+      "added": 0,
+      "duplicates": 1,
+      "dropped": 0,
+      "errors": 0
+    },
+    {
+      "source": "hackernews",
+      "requested_items": 1,
+      "added": 0,
+      "duplicates": 1,
+      "dropped": 0,
+      "errors": 0
+    }
+  ],
+  "notes": [
+    "Final source counts were measured directly from the M6 /stats endpoint.",
+    "Earlier interrupted bounded passes also committed records; their partial metrics are not listed as completed runs.",
+    "The 20-query retrieval pilot predates this corpus and does not evaluate this snapshot."
+  ]
+}

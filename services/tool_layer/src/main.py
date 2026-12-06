@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, HttpUrl
 app = FastAPI(title="M5 Public API Tool Layer", version="1.0.0")
 ALLOWED = {"hacker-news.firebaseio.com": re.compile(r"^/v0/(topstories|newstories|beststories|item/\d+)\.json$"),
            "api.github.com": re.compile(r"^/search/repositories$|^/repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"),
+           "api.stackexchange.com": re.compile(r"^/2\.3/questions$"),
            "api.producthunt.com": re.compile(r"^/v2/api/graphql$"),
            "api.openai.com": re.compile(r"^/v1/chat/completions$")}
 _last_call: dict[str, float] = {}
@@ -111,7 +112,8 @@ async def fetch(req: FetchRequest):
     async with _request_lock:
         cached = await cache_get(cache_key) if cacheable else None
         if cached:
-            source = "hackernews" if host.startswith("hacker") else "producthunt" if host == "api.producthunt.com" else "github"
+            source = ("hackernews" if host.startswith("hacker") else "producthunt" if host == "api.producthunt.com"
+                      else "stackoverflow" if host == "api.stackexchange.com" else "github")
             return {"source": source, "url": url, "status": cached[1], "cache_hit": True, "data": cached[0]}
         wait = MIN_INTERVAL - (time.monotonic() - _last_call.get(host, 0))
         if wait > 0:
@@ -150,6 +152,7 @@ async def fetch(req: FetchRequest):
         if cacheable:
             await cache_put(cache_key, body, response.status_code)
     source = ("hackernews" if host.startswith("hacker") else "producthunt" if host == "api.producthunt.com"
+              else "stackoverflow" if host == "api.stackexchange.com"
               else "openai" if host == "api.openai.com" else "github")
     return {"source": source,
             "url": url, "status": response.status_code, "cache_hit": False, "data": body}

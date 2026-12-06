@@ -19,3 +19,4 @@ jobs/finetuning/*.csv
 models/
 dist/
 build/
+tmp/pdfs/

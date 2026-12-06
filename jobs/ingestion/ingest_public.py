@@ -67,6 +67,29 @@ def producthunt_card(item: dict) -> dict | None:
             "url": url, "published_at": created, "text": f"{name}. {tagline}. {description}"}
 
 
+def stackoverflow_card(item: dict) -> dict | None:
+    """Turn a public Stack Overflow question into an attributed problem signal."""
+    if not isinstance(item, dict):
+        return None
+    question_id = item.get("question_id")
+    title = clean(item.get("title"), 300)
+    url = item.get("link")
+    if not question_id or not title or not url or not str(url).startswith("https://stackoverflow.com/questions/"):
+        return None
+    owner = item.get("owner") if isinstance(item.get("owner"), dict) else {}
+    author = clean(owner.get("display_name"), 200) or "unknown author"
+    tags = item.get("tags") if isinstance(item.get("tags"), list) else []
+    niche = ", ".join(clean(str(tag), 80) for tag in tags[:5]) or "software development"
+    created = item.get("creation_date")
+    published = datetime.fromtimestamp(created, tz=timezone.utc).date().isoformat() if isinstance(created, (int, float)) else None
+    # Keep the public post URL and author for CC BY-SA attribution; do not copy answer text.
+    summary = f"{title} (question by {author}; Stack Overflow, CC BY-SA)"
+    return {"id": f"so_{question_id}", "name": title, "summary": summary,
+            "problem": title, "customer": "Developers", "niche": niche,
+            "stage": "community-reported problem", "source": "stackoverflow", "url": url,
+            "published_at": published, "text": f"{title}. Tags: {niche}. Author: {author}. Licensed CC BY-SA; source post: {url}"}
+
+
 def fetch(client: httpx.Client, url: str):
     response = client.post(f"{TOOL_LAYER_URL}/fetch", json={"url": url})
     response.raise_for_status()
@@ -79,10 +102,22 @@ def store(client: httpx.Client, card: dict) -> str:
     return response.json()["status"]
 
 
-def run(max_items: int = 100, query: str = "education") -> dict:
+def store_many(client: httpx.Client, cards: list[dict]) -> list[str]:
+    response = client.post(f"{KNOWLEDGE_URL}/cards/bulk?embed=false", json=cards)
+    response.raise_for_status()
+    results = response.json().get("results", [])
+    if len(results) != len(cards):
+        raise ValueError("Knowledge service returned an incomplete bulk-ingest result")
+    return [row["status"] for row in results]
+
+
+def run(max_items: int = 100, query: str = "education", stackoverflow_items: int = 0,
+        stackoverflow_start_page: int = 1) -> dict:
     sources = ["hackernews", "github"]
     if os.getenv("PRODUCT_HUNT_ENABLED", "false").lower() in {"1", "true", "yes"}:
         sources.append("producthunt")
+    if stackoverflow_items > 0:
+        sources.append("stackoverflow")
     metrics = {source: {"items_processed": 0, "added": 0, "duplicates": 0,
                         "dropped": 0, "errors": 0, "elapsed_seconds": 0.0}
                for source in sources}
@@ -179,6 +214,35 @@ def run(max_items: int = 100, query: str = "education") -> dict:
                 cursor = page_info.get("endCursor")
             metrics["producthunt"]["elapsed_seconds"] = round(time.perf_counter() - started, 3)
 
+        if "stackoverflow" in metrics:
+            started = time.perf_counter()
+            pages = min(26 - stackoverflow_start_page, (stackoverflow_items + 99) // 100)
+            for offset in range(max(0, pages)):
+                page = stackoverflow_start_page + offset
+                params = httpx.QueryParams({"site": "stackoverflow", "pagesize": min(100, stackoverflow_items - offset * 100),
+                                            "page": page, "order": "desc", "sort": "creation", "filter": "default"})
+                try:
+                    payload = fetch(client, f"https://api.stackexchange.com/2.3/questions?{params}")
+                    cards = [card for raw in payload.get("items", [])
+                             if (card := stackoverflow_card(raw))]
+                    dropped = len(payload.get("items", [])) - len(cards)
+                    metrics["stackoverflow"]["dropped"] += dropped
+                    metrics["stackoverflow"]["items_processed"] += dropped
+                    try:
+                        for status in store_many(client, cards):
+                            record("stackoverflow", status)
+                    except (httpx.HTTPError, ValueError):
+                        metrics["stackoverflow"]["dropped"] += len(cards)
+                        metrics["stackoverflow"]["items_processed"] += len(cards)
+                        metrics["stackoverflow"]["errors"] += 1
+                    if not payload.get("has_more", False):
+                        break
+                except (httpx.HTTPError, KeyError, ValueError, TypeError):
+                    metrics["stackoverflow"]["errors"] += 1
+                    metrics["stackoverflow"]["dropped"] += 1
+                    break
+            metrics["stackoverflow"]["elapsed_seconds"] = round(time.perf_counter() - started, 3)
+
     return {"sources": sources, "source_metrics": metrics,
             "added": sum(row["added"] for row in metrics.values()),
             "duplicates": sum(row["duplicates"] for row in metrics.values()),
@@ -189,5 +253,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--max-items", type=int, default=100)
     parser.add_argument("--github-query", default=os.getenv("GITHUB_SEARCH_QUERY", "education"))
+    parser.add_argument("--stackoverflow-items", type=int, default=0,
+                        help="Read up to this many recent, attributed Stack Overflow questions (maximum 2500)")
+    parser.add_argument("--stackoverflow-start-page", type=int, default=1,
+                        help="Stack Exchange API page to start from (anonymous access permits pages 1 through 25)")
     args = parser.parse_args()
-    print(json.dumps(run(max(1, min(args.max_items, 500)), args.github_query), sort_keys=True))
+    print(json.dumps(run(max(1, min(args.max_items, 500)), args.github_query,
+                         max(0, min(args.stackoverflow_items, 2500)),
+                         max(1, min(args.stackoverflow_start_page, 25))), sort_keys=True))

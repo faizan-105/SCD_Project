@@ -4,6 +4,8 @@
 
 This evaluation compares the deterministic engine with a team-reviewed verdict set. The team must create `cases.jsonl` from real validation examples and agree on the human labels before running it. Do not put model-generated predictions in `human_verdict`.
 
+**Reviewed aggregate record (2026-12-06):** `VERDICT_TUNING.md` records the team's supplied 38-case comparison (Faizan Ahmed and Abdul Mueed), including confusion matrices and the decision to keep thresholds 70/50/1.5. Those aggregate notes do not include the raw 38 request rows or result JSON, so `cases.jsonl` remains empty and the Jenkins nightly evaluator cannot reproduce those metrics yet. The labels began as AI drafts and were then human-confirmed; do not describe the comparison as blinded or independent.
+
 Each line is one JSON object with a unique `case_id`, a `human_verdict` (`GO`, `PIVOT`, `NO-GO`, or `INSUFFICIENT_EVIDENCE`), and a `request` matching the M11 `POST /verdict` body. The body includes all six score dimensions (`score`, `confidence`, `evidence_ids`, and optional `reason`), plus the evidence, feasibility, blocker, and duplicate fields. Include all four verdict classes so the matrix represents clear GO, borderline/PIVOT, clear NO-GO, and thin-evidence examples. Keep the same reviewed cases and score inputs for the before and after runs. The default minimum is 20 cases; the assignment’s hand-check target may require more.
 
 Expose each local M11 instance on a distinct localhost port and run the evaluation once for each configuration. From the repository root, start these commands in separate PowerShell terminals:
